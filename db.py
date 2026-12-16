@@ -63,6 +63,16 @@ class DispositionRow(Base):
     data: Mapped[str] = mapped_column(Text)
 
 
+class BookingRow(Base):
+    __tablename__ = "bookings"
+
+    id: Mapped[str] = mapped_column(String(40), primary_key=True)
+    lead_id: Mapped[str] = mapped_column(String(40), index=True)
+    slot_at: Mapped[datetime] = mapped_column(DateTime, index=True)
+    status: Mapped[str] = mapped_column(String(12), index=True)
+    data: Mapped[str] = mapped_column(Text)
+
+
 def make_engine(url: str) -> Engine:
     # check_same_thread=False because FastAPI and the follow-up scheduler
     # (later steps) will touch the DB from different threads.

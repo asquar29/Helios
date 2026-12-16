@@ -121,6 +121,17 @@ class FollowUp(BaseModel):
     created_at: datetime = Field(default_factory=utcnow)
 
 
+class Booking(BaseModel):
+    """A fixed appointment, such as a site survey. Different from a follow-up:
+    a follow-up is *us* reaching out, a booking is a slot the customer holds."""
+    id: str
+    lead_id: str
+    kind: str = "site_survey"
+    slot_at: datetime               # stored in UTC
+    status: str = "booked"          # booked | cancelled
+    created_at: datetime = Field(default_factory=utcnow)
+
+
 class Disposition(BaseModel):
     """The agent's own summary after an interaction, as a sales rep would log."""
     lead_id: str

@@ -13,8 +13,8 @@ from sqlalchemy import func, select
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import sessionmaker
 
-from db import DispositionRow, FollowUpRow, LeadRow, MessageRow
-from models import Disposition, FollowUp, Lead, LeadStage, Message, utcnow
+from db import BookingRow, DispositionRow, FollowUpRow, LeadRow, MessageRow
+from models import Booking, Disposition, FollowUp, Lead, LeadStage, Message, utcnow
 
 
 def _naive_utc(dt: datetime) -> datetime:
@@ -165,6 +165,25 @@ class Repository:
                 row.done = True
                 row.data = fu.model_dump_json()
             return len(rows)
+
+    # -------------------------------------------------------------- bookings
+    def add_booking(self, b: Booking) -> Booking:
+        with self._sf.begin() as s:
+            s.add(BookingRow(id=b.id, lead_id=b.lead_id, slot_at=_naive_utc(b.slot_at),
+                             status=b.status, data=b.model_dump_json()))
+        return b
+
+    def booked_slots(self, kind: str = "site_survey") -> set[datetime]:
+        """Slots that are taken (UTC-aware), so two customers never get the same one."""
+        with self._sf() as s:
+            rows = s.scalars(select(BookingRow).where(BookingRow.status == "booked"))
+            return {_aware_utc(r.slot_at) for r in rows
+                    if Booking.model_validate_json(r.data).kind == kind}
+
+    def get_bookings(self, lead_id: str) -> list[Booking]:
+        with self._sf() as s:
+            rows = s.scalars(select(BookingRow).where(BookingRow.lead_id == lead_id).order_by(BookingRow.slot_at))
+            return [Booking.model_validate_json(r.data) for r in rows]
 
     # ---------------------------------------------------------- dispositions
     def add_disposition(self, d: Disposition) -> Disposition:
