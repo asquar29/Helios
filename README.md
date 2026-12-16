@@ -7,8 +7,8 @@ qualifies them, handles objections, follows up on its own, and writes daily mana
 | Step | What | Status |
 |------|------|--------|
 | 1 | Business understanding, config, data models, product catalog | Done |
-| 2 | Storage layer and synthetic lead ingestion | Next |
-| 3 | Knowledge retrieval and tools (pricing, scheduling, discount guard) | |
+| 2 | Storage layer and synthetic lead ingestion | Done |
+| 3 | Knowledge retrieval and tools (pricing, scheduling, discount guard) | Next |
 | 4 | Core conversational agent (intent, qualification, objections, escalation) | |
 | 5 | Autonomous follow-up engine with consent and opt-out handling | |
 | 6 | Reporting layer, insights and daily report | |
@@ -20,6 +20,18 @@ qualifies them, handles objections, follows up on its own, and writes daily mana
 pip install -r requirements.txt
 export ANTHROPIC_API_KEY=...   # never commit this
 ```
+
+## Try step 2
+```
+python seed.py --reset --n 40   # random leads + the 7 demo customers
+pytest -q                       # 16 tests on storage, consent and ingestion
+```
+
+## Code map
+- `config.py`, `models.py`, `products.json`: settings, data models, catalog (step 1)
+- `db.py`, `repository.py`: tables and the single gateway to the database
+- `ingest.py`: phone/email cleaning, de-duplication, consent and opt-out rules
+- `synthetic_leads.py`, `seed.py`: fake leads and the 7 demo scenarios
 
 ## Docs
 - `business_understanding.md`: business, segments, objections, conversion, guardrails
