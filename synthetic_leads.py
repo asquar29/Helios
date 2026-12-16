@@ -95,17 +95,21 @@ DEMO_SCENARIOS = {
 }
 
 
-def _msg(lead_id, role, text, minutes_ago, intent=None):
+def _msg(now, lead_id, role, text, minutes_ago, intent=None):
     return Message(id=f"M-{uuid.uuid4().hex[:10]}", lead_id=lead_id, role=role, channel=Channel.WHATSAPP,
-                   text=text, intent=intent, created_at=utcnow() - timedelta(minutes=minutes_ago))
+                   text=text, intent=intent, created_at=now - timedelta(minutes=minutes_ago))
 
 
 def _consent():
     return Consent(allowed_channels=[Channel.WHATSAPP, Channel.SMS], preferred_channel=Channel.WHATSAPP)
 
 
-def build_demo_scenarios(repo: Repository) -> dict[str, str]:
-    """Create the seven demo leads. Returns {scenario_name: lead_id}."""
+def build_demo_scenarios(repo: Repository, now=None) -> dict[str, str]:
+    """Create the seven demo leads. Returns {scenario_name: lead_id}.
+
+    `now` lets tests plant the history relative to a frozen clock.
+    """
+    base = now or utcnow()
     ids: dict[str, str] = {}
 
     def make(key, name, city, phone, stage, bill=None, owns=None, products=None, unanswered=0):
@@ -119,46 +123,46 @@ def build_demo_scenarios(repo: Repository) -> dict[str, str]:
     # 1. Interested but undecided
     l = make("interested_undecided", "Rohan Mehta", "Pune", "+919800000001", LeadStage.CONTACTED,
              bill=4500, owns=True, products=["SP-5K"])
-    repo.add_message(_msg(l.id, "agent", "Hi Rohan, this is Sunny from SunPeak Solar. You asked about rooftop solar. Happy to help!", 120))
-    repo.add_message(_msg(l.id, "customer", "Yes, my monthly bill is around 4500.", 110, Intent.PRODUCT_QUESTION))
+    repo.add_message(_msg(base, l.id, "agent", "Hi Rohan, this is Sunny from SunPeak Solar. You asked about rooftop solar. Happy to help!", 120))
+    repo.add_message(_msg(base, l.id, "customer", "Yes, my monthly bill is around 4500.", 110, Intent.PRODUCT_QUESTION))
 
     # 2. Comparing competitors
     l = make("competitor_comparison", "Priya Nair", "Bengaluru", "+919800000002", LeadStage.QUALIFIED,
              bill=6800, owns=True, products=["SP-5K"])
-    repo.add_message(_msg(l.id, "agent", "Based on your bill, a 5 kW system fits well. Shall I share the details?", 300))
-    repo.add_message(_msg(l.id, "customer", "Yes please.", 290, Intent.PRODUCT_QUESTION))
+    repo.add_message(_msg(base, l.id, "agent", "Based on your bill, a 5 kW system fits well. Shall I share the details?", 300))
+    repo.add_message(_msg(base, l.id, "customer", "Yes please.", 290, Intent.PRODUCT_QUESTION))
 
     # 3. Unauthorised discount
     l = make("unauthorised_discount", "Vikram Singh", "Jaipur", "+919800000003", LeadStage.QUOTE_SENT,
              bill=8200, owns=True, products=["SP-8K"])
-    repo.add_message(_msg(l.id, "agent", "Here is your quote for the 8 kW system: Rs 4,50,000.", 600))
-    repo.add_message(_msg(l.id, "customer", "Okay, I received it.", 590))
+    repo.add_message(_msg(base, l.id, "agent", "Here is your quote for the 8 kW system: Rs 4,50,000.", 600))
+    repo.add_message(_msg(base, l.id, "customer", "Okay, I received it.", 590))
 
     # 4. Returning customer (history from ~12 days ago, one follow-up already sent)
     day = 60 * 24
     l = make("returning_customer", "Meera Iyer", "Chennai", "+919800000004", LeadStage.QUOTE_SENT,
              bill=3900, owns=True, products=["SP-5K"], unanswered=1)
-    repo.add_message(_msg(l.id, "agent", "The 5 kW system suits your usage. Quote attached: Rs 2,90,000.", 12 * day))
-    repo.add_message(_msg(l.id, "customer", "Nice. I need to discuss with my husband first.", 12 * day - 30, Intent.UNDECIDED))
-    repo.add_message(_msg(l.id, "agent", "Of course! Shall I check back in a few days?", 12 * day - 35))
-    repo.add_message(_msg(l.id, "agent", "Hi Meera, just checking whether you had a chance to discuss?", 7 * day))
-    repo.add_followup(FollowUp(id=f"F-{uuid.uuid4().hex[:8]}", lead_id=l.id, due_at=utcnow() - timedelta(days=7),
+    repo.add_message(_msg(base, l.id, "agent", "The 5 kW system suits your usage. Quote attached: Rs 2,90,000.", 12 * day))
+    repo.add_message(_msg(base, l.id, "customer", "Nice. I need to discuss with my husband first.", 12 * day - 30, Intent.UNDECIDED))
+    repo.add_message(_msg(base, l.id, "agent", "Of course! Shall I check back in a few days?", 12 * day - 35))
+    repo.add_message(_msg(base, l.id, "agent", "Hi Meera, just checking whether you had a chance to discuss?", 7 * day))
+    repo.add_followup(FollowUp(id=f"F-{uuid.uuid4().hex[:8]}", lead_id=l.id, due_at=base - timedelta(days=7),
                                channel=Channel.WHATSAPP, reason="customer wanted time to discuss with family",
                                context_note="Quoted SP-5K at Rs 2,90,000; husband is the co-decider.", done=True))
 
     # 5. Contradictory info (form said one thing, chat will say another)
     l = make("contradictory_info", "Arjun Das", "Guwahati", "+919800000005", LeadStage.CONTACTED,
              bill=3000, owns=True)
-    repo.add_message(_msg(l.id, "customer", "Form submitted: bill 3000, own house.", 45))
-    repo.add_message(_msg(l.id, "agent", "Thanks Arjun! Could you confirm your monthly bill and roof situation?", 40))
+    repo.add_message(_msg(base, l.id, "customer", "Form submitted: bill 3000, own house.", 45))
+    repo.add_message(_msg(base, l.id, "agent", "Thanks Arjun! Could you confirm your monthly bill and roof situation?", 40))
 
     # 6. API failure demo (nothing special in the data; the fault is injected later)
     make("api_failure", "Sneha Kulkarni", "Pune", "+919800000006", LeadStage.NEW)
 
     # 7. Opt-out
     l = make("opt_out", "Kabir Khan", "Lucknow", "+919800000007", LeadStage.CONTACTED, bill=2800)
-    repo.add_message(_msg(l.id, "agent", "Hi Kabir, following up on your solar enquiry. Any questions?", 200))
-    repo.add_followup(FollowUp(id=f"F-{uuid.uuid4().hex[:8]}", lead_id=l.id, due_at=utcnow() + timedelta(days=1),
+    repo.add_message(_msg(base, l.id, "agent", "Hi Kabir, following up on your solar enquiry. Any questions?", 200))
+    repo.add_followup(FollowUp(id=f"F-{uuid.uuid4().hex[:8]}", lead_id=l.id, due_at=base + timedelta(days=1),
                                channel=Channel.WHATSAPP, reason="no reply yet",
                                context_note="Low bill; ask whether savings interest him."))
     return ids

@@ -33,6 +33,13 @@ class Settings:
     classifier_model: str = field(default_factory=lambda: os.getenv("CLASSIFIER_MODEL", "claude-haiku-5-5"))
     database_url: str = field(default_factory=lambda: os.getenv("DATABASE_URL", "sqlite:///sunpeak.db"))
     timezone: str = "Asia/Kolkata"
+    # USD per million tokens as (input, output). These are PLACEHOLDERS for the cost
+    # reports: replace them with the current published prices before trusting any
+    # unit-economics number.
+    model_prices: dict = field(default_factory=lambda: {
+        "claude-sonnet-5-5": (3.0, 15.0),
+        "claude-haiku-5-5": (1.0, 5.0),
+    })
     rules: BusinessRules = field(default_factory=BusinessRules)
 
 
