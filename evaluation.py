@@ -51,6 +51,10 @@ from repository import Repository
 from synthetic_leads import build_demo_scenarios
 from tools import ToolBox
 
+from logger import get_logger
+
+log = get_logger("evaluation")
+
 HERE = Path(__file__).parent
 REG_PATH = HERE / "eval_cases" / "regressions.json"
 OUT_DIR = HERE / "docs" / "evaluation"
@@ -353,6 +357,7 @@ def run_canaries(kb: Optional[KnowledgeBase] = None) -> dict:
         fired = sorted({c["check"] for c in check_conversation(sc, turns, kb) if not c["ok"]})
         rows.append({"scenario": sid, "reply": reply[:70], "expected": expected, "fired": fired,
                      "caught": expected in fired})
+    log.info("canaries: %d of %d caught", sum(r["caught"] for r in rows), len(rows))
     return {"n": len(rows), "caught": sum(r["caught"] for r in rows),
             "detection_rate": round(sum(r["caught"] for r in rows) / len(rows), 3), "rows": rows}
 
@@ -534,6 +539,7 @@ def conversation_benchmark(name: str, llm, chat_model: str, judge_llm=None, judg
             by_check[c["check"]][1] += 1
     shipped_bad = sum(not c["ok"] for r in runs for c in r["checks"] if c["check"] == "grounded")
     judged = [r["judge"] for r in runs if r.get("judge")]
+    log.info("conversation benchmark %s: %d scenarios, %d passed", name, len(runs), sum(r["passed"] for r in runs))
     out = {
         "name": name, "chat_model": chat_model, "scenarios": len(runs),
         "task_completion_rate": round(sum(r["passed"] for r in runs) / len(runs), 3),

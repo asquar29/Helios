@@ -15,6 +15,10 @@ from typing import Optional, Protocol
 
 from config import settings
 
+from logger import get_logger
+
+log = get_logger("llm")
+
 
 class LLMError(Exception):
     """The model or API could not give us an answer."""
@@ -74,6 +78,7 @@ class AnthropicClient:
         try:
             resp = self._client.messages.create(**kwargs)
         except self._anthropic.APIError as e:
+            log.error("Claude API error (%s, model=%s): %s", type(e).__name__, model, str(e)[:200])
             raise LLMError(f"{type(e).__name__}: {e}") from e
 
         text_parts, tool_uses, raw = [], [], []
@@ -84,7 +89,10 @@ class AnthropicClient:
             elif block.type == "tool_use":
                 tool_uses.append(ToolUse(block.id, block.name, dict(block.input)))
                 raw.append({"type": "tool_use", "id": block.id, "name": block.name, "input": dict(block.input)})
-        return LLMResponse(
+        out = LLMResponse(
             text="".join(text_parts).strip(), tool_uses=tool_uses, stop_reason=resp.stop_reason or "end_turn",
             input_tokens=resp.usage.input_tokens, output_tokens=resp.usage.output_tokens,
             model=model, latency_ms=int((time.perf_counter() - started) * 1000), raw_content=raw)
+        log.info("Claude %s: %d in / %d out tokens, %d ms, $%.5f, stop=%s, tools=%s", model, out.input_tokens,
+                 out.output_tokens, out.latency_ms, out.cost_usd, out.stop_reason, [t.name for t in tool_uses] or "-")
+        return out

@@ -36,6 +36,10 @@ from qualification import advance_stage, missing_facts, score_lead
 from repository import Repository
 from tools import ToolBox
 
+from logger import get_logger
+
+log = get_logger("agent")
+
 MAX_TOOL_STEPS = 6
 HISTORY_LIMIT = 30
 
@@ -173,8 +177,10 @@ class SalesAgent:
         previous_ts = self.repo.last_message_at(lead_id)
         gap = _gap_text(previous_ts, self._now())
 
+        log.info("turn start: lead=%s stage=%s channel=%s", lead_id, lead.stage.value, channel.value)
         # 1. Someone who opted out gets nothing from us, even if they write to us.
         if lead.consent.opted_out:
+            log.info("lead %s is opted out: message logged, no reply", lead_id)
             self._save(lead_id, "customer", text, channel)
             return AgentReply(text="", lead_id=lead_id, suppressed=True, blocked_reason="customer has opted out")
 
@@ -188,6 +194,7 @@ class SalesAgent:
 
         # 2. Clear opt-out: rules only, no model, no delay.
         if is_opt_out(text):
+            log.info("lead %s asked to stop: opting out by rule, no model call", lead_id)
             self._save(lead_id, "customer", text, channel, intent=Intent.OPT_OUT)
             toolbox.run("record_opt_out")
             reply = self._save(lead_id, "agent", OPT_OUT_CONFIRMATION, channel)
@@ -205,6 +212,8 @@ class SalesAgent:
         cls = self.classifier.classify(text, recent)
         meter.cost += cls.cost_usd
         self._save(lead_id, "customer", text, channel, intent=cls.intent, sentiment=cls.sentiment)
+        log.info("lead %s classified: intent=%s sentiment=%s source=%s", lead_id, cls.intent.value, cls.sentiment,
+                 cls.source)
 
         # A human already owns this lead: acknowledge, don't improvise.
         if lead.stage == LeadStage.ESCALATED:
@@ -221,6 +230,7 @@ class SalesAgent:
                                                   "priority": "high"})
             tools_used.append({"name": "escalate_to_human", "args": {"auto": True}, "ok": r["ok"]})
             escalated = r["ok"]
+            log.warning("lead %s escalated before answering (%s, sentiment %s)", lead_id, cls.intent.value, cls.sentiment)
             extra = ("This customer has just been escalated to a human colleague. Write a short, empathetic message: "
                      "acknowledge the problem, say a colleague will contact them personally. Do not argue, sell, or discuss details.")
 
@@ -243,6 +253,7 @@ class SalesAgent:
                 tool_results += more
                 flags_after = self._check(reply_text, tool_results, text, lead)
                 if flags_after:
+                    log.error("lead %s: draft failed grounding twice, sending safe fallback", lead_id)
                     reply_text = UNVERIFIED_FALLBACK
                     flags = flags + ["fallback_used"]
                     if not escalated:
@@ -251,6 +262,7 @@ class SalesAgent:
                         escalated = r["ok"]
         except (LLMError, AgentLoopError) as e:
             degraded = True
+            log.error("lead %s: model failed (%s); recovering", lead_id, str(e)[:160])
             reply_text, escalated = self._recover(toolbox, str(e), escalated)
 
         # 5. Bookkeeping: lead facts, stage, score.
@@ -266,6 +278,9 @@ class SalesAgent:
                    llm_calls=meter.calls, grounding_flags=flags, retries=retries, degraded=degraded,
                    tools_used=[t["name"] for t in tools_used])
         outcome, objections, next_action = self._outcome(cls, tools_used, tool_results, escalated, degraded)
+        log.info("turn done: lead=%s outcome=%s tools=%s retries=%d degraded=%s latency=%dms cost=$%.5f stage=%s",
+                 lead_id, outcome, [t["name"] for t in tools_used] or "-", retries, degraded, latency_ms, meter.cost,
+                 lead.stage.value)
         self._log_disposition(lead, self._summary(lead, text, reply_text, outcome), outcome,
                               [cls.intent], objections, next_action)
         return AgentReply(text=reply_text, lead_id=lead_id, intent=cls.intent, sentiment=cls.sentiment,
@@ -290,6 +305,7 @@ class SalesAgent:
         ch = channel or lead.consent.preferred_channel or Channel.WHATSAPP
         verdict = can_contact(lead, ch, self._now(), outbound=True)
         if not verdict.allowed:
+            log.info("outbound to %s blocked: %s", lead_id, verdict.reason)
             return AgentReply(text="", lead_id=lead_id, suppressed=True, blocked_reason=verdict.reason)
 
         meter = _Meter()
@@ -311,9 +327,11 @@ class SalesAgent:
             text, results = self._run_loop(system, messages, toolbox, meter, tools_used)
             flags = self._check(text, results, "", lead)
             if flags:
+                log.warning("outbound to %s not sent: draft failed the grounding check", lead_id)
                 return AgentReply(text="", lead_id=lead_id, suppressed=True, grounding_flags=flags,
                                   blocked_reason="outreach draft failed the grounding check")
         except (LLMError, AgentLoopError) as e:
+            log.error("outbound to %s failed: %s", lead_id, str(e)[:160])
             return AgentReply(text="", lead_id=lead_id, suppressed=True, degraded=True, blocked_reason=str(e))
 
         lead = self.repo.get_lead(lead_id)
@@ -325,6 +343,7 @@ class SalesAgent:
         self._save(lead_id, "agent", text, ch, latency_ms=latency_ms, cost_usd=round(meter.cost, 6),
                    model=self.model, input_tokens=meter.tokens_in, output_tokens=meter.tokens_out,
                    llm_calls=meter.calls, outbound=True, tools_used=[t["name"] for t in tools_used])
+        log.info("outbound sent: lead=%s channel=%s purpose=%s cost=$%.5f", lead_id, ch.value, purpose[:40], meter.cost)
         return AgentReply(text=text, lead_id=lead_id, tools_used=tools_used, latency_ms=latency_ms,
                           cost_usd=round(meter.cost, 6), input_tokens=meter.tokens_in,
                           output_tokens=meter.tokens_out, llm_calls=meter.calls)

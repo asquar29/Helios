@@ -12,6 +12,10 @@ from datetime import timedelta
 from models import (Channel, Consent, FollowUp, Intent, Lead, LeadStage, Message, utcnow)
 from repository import Repository
 
+from logger import get_logger
+
+log = get_logger("synthetic_leads")
+
 FIRST = ["Asha", "Rahul", "Neha", "Amit", "Pooja", "Sanjay", "Kavita", "Ravi", "Divya", "Imran",
          "Lakshmi", "Deepak", "Ananya", "Manoj", "Ritu", "Bijoy", "Tomba", "Ibemhal", "Sunita", "Harish"]
 LAST = ["Sharma", "Patel", "Reddy", "Khan", "Gupta", "Nair", "Singh", "Das", "Meitei", "Iyer",
@@ -158,6 +162,7 @@ def build_demo_scenarios(repo: Repository, now=None) -> dict[str, str]:
 
     # 6. API failure demo (nothing special in the data; the fault is injected later)
     make("api_failure", "Sneha Kulkarni", "Pune", "+919800000006", LeadStage.NEW)
+    log.info("demo scenarios created: %s", ", ".join(ids))
 
     # 7. Opt-out
     l = make("opt_out", "Kabir Khan", "Lucknow", "+919800000007", LeadStage.CONTACTED, bill=2800)

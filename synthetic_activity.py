@@ -28,6 +28,10 @@ from policy import next_window_start
 from repository import Repository
 from synthetic_leads import BILLS, CITIES, FIRST, LAST, SOURCES
 
+from logger import get_logger
+
+log = get_logger("synthetic_activity")
+
 SYNTHETIC_SOURCE = "synthetic_history"      # the follow-up engine never messages these (see FollowUpEngine.skip_sources)
 POWER_CUT_CITIES = {"Imphal", "Guwahati", "Lucknow"}
 REPLY_RATE = {Channel.WHATSAPP: 0.22, Channel.SMS: 0.14, Channel.EMAIL: 0.04}
@@ -298,4 +302,5 @@ def build_activity(repo: Repository, n: int = 300, seed: int = 42, end: datetime
     for i in range(n):
         g.lead(i)
     g.outage()
+    log.info("synthetic activity built: %d leads, 14 days ending %s", n, g.end.isoformat(timespec="minutes"))
     return n

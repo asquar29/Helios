@@ -29,6 +29,10 @@ from config import settings
 from llm import LLMError, LLMResponse
 from models import utcnow
 
+from logger import get_logger
+
+log = get_logger("runtime")
+
 HERE = Path(__file__).parent
 DATA_DIR = Path(os.getenv("DATA_DIR", HERE / "data"))
 
@@ -46,6 +50,7 @@ class Clock:
 
     def advance(self, hours: float) -> datetime:
         self.offset += timedelta(hours=hours)
+        log.warning("demo clock moved %+.2f h (now %+.1f h ahead of real time)", hours, self.offset.total_seconds() / 3600)
         return self.now()
 
     def reset(self) -> None:
@@ -92,6 +97,7 @@ class ResilientLLM:
         if mode not in FAULT_MODES:
             raise ValueError(f"fault must be one of {FAULT_MODES}")
         self.fault = mode
+        (log.info if mode == "off" else log.warning)("AI fault injection set to %r", mode)
         if mode == "off":                                  # recovery: close the breaker at once
             self.failures, self.open_until = 0, 0.0
 
@@ -101,9 +107,11 @@ class ResilientLLM:
             self.stats["calls"] += 1
             if self.breaker_open:
                 self.stats["fast_failed"] += 1
+                log.warning("circuit open: failing fast without calling the model")
                 raise LLMError("circuit open: the AI failed repeatedly, failing fast for a minute")
         if self.daily_budget and self.spent_today() >= self.daily_budget:
             self.stats["budget_blocked"] += 1
+            log.error("daily AI budget $%.2f reached: model call blocked", self.daily_budget)
             raise LLMError(f"daily AI budget of ${self.daily_budget:g} reached")
         try:
             if self.fault == "down":
@@ -121,6 +129,8 @@ class ResilientLLM:
                 self.stats["failures"] += 1
                 if self.failures >= self.threshold:
                     self.open_until = time.monotonic() + self.cooldown
+                    log.error("circuit breaker OPEN after %d failures in a row; cooling down %ds",
+                              self.failures, self.cooldown)
             raise
         with self._lock:
             self.failures = 0
@@ -164,6 +174,7 @@ def save_catalog(cat: dict) -> None:
     tmp = DATA_DIR / "products.json.tmp"
     tmp.write_text(json.dumps(cat, indent=1, ensure_ascii=False), encoding="utf-8")
     tmp.replace(DATA_DIR / "products.json")              # atomic: a crash never leaves half a catalog
+    log.warning("catalog updated live: %s", ", ".join(f"{p['id']}=Rs {p['price_inr']:,}" for p in cat["products"]))
 
 
 def save_knowledge(kn: dict) -> None:
@@ -173,6 +184,7 @@ def save_knowledge(kn: dict) -> None:
     tmp = DATA_DIR / "knowledge.json.tmp"
     tmp.write_text(json.dumps(kn, indent=1, ensure_ascii=False), encoding="utf-8")
     tmp.replace(DATA_DIR / "knowledge.json")
+    log.warning("knowledge base updated live: %d entries", len(kn["entries"]))
 
 
 def reset_catalog() -> None:
@@ -197,4 +209,5 @@ def update_rules(**changes) -> dict:
     if not 1 <= new.max_unanswered_followups <= len(new.default_followup_gaps_hours):
         raise ValueError(f"follow-up limit must be 1-{len(new.default_followup_gaps_hours)}")
     object.__setattr__(settings, "rules", new)            # settings is frozen on purpose; this is the one door
+    log.warning("business rules updated live: %s", changes)
     return dataclasses.asdict(new)

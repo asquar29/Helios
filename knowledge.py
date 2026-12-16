@@ -21,6 +21,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
 
+from logger import get_logger
+
+log = get_logger("knowledge")
+
 HERE = Path(__file__).parent
 STOPWORDS = {"a", "an", "the", "is", "are", "of", "to", "and", "or", "in", "on", "for", "it", "do", "does",
              "i", "my", "me", "we", "you", "your", "can", "will", "what", "how", "this", "that", "with"}
@@ -60,6 +64,8 @@ class KnowledgeBase:
         self.policies: dict = self.catalog.get("policies", {})
         self.chunks: list[Chunk] = self._build_chunks(extra["entries"])
         self._index()
+        log.info("knowledge base loaded: %d products, %d chunks (%s)", len(self.products), len(self.chunks),
+                 products_path)
 
     # ------------------------------------------------------------ building
     def _build_chunks(self, entries: list[dict]) -> list[Chunk]:
@@ -121,6 +127,8 @@ class KnowledgeBase:
         for rank, (i, _) in enumerate(self._char_ranked(query)[:10]):
             fused[i] = fused.get(i, 0.0) + 1 / (60 + rank)
         best = sorted(fused.items(), key=lambda x: x[1], reverse=True)[:k]
+        if not best:
+            log.info("knowledge search found nothing (query length %d)", len(query))
         return [(self.chunks[i], round(s, 5)) for i, s in best]
 
     def bm25_search(self, query: str, k: int = 3) -> list[tuple[Chunk, float]]:

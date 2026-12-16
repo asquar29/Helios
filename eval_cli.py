@@ -22,6 +22,10 @@ from evaluation import (OUT_DIR, append_history, conversation_benchmark, eval_cl
                         lead_scoring_benchmark, load_history, load_regressions, model_classifier, promote,
                         retrieval_benchmark, review_queue, rules_v1, rules_v2, run_canaries, RuleBotLLM)
 
+from logger import get_logger
+
+log = get_logger("eval_cli")
+
 OFFLINE = OUT_DIR / "results_offline.json"
 LIVE = OUT_DIR / "results_live.json"
 QUEUE = Path("eval_cases") / "review_queue.jsonl"
@@ -45,6 +49,7 @@ def _strip(conv: dict) -> dict:
 
 # ---------------------------------------------------------------------- suites
 def run_offline(label: str) -> dict:
+    log.info("offline evaluation started (%s)", label)
     res = {
         "when": datetime.now().isoformat(timespec="seconds"), "commit": _commit(), "label": label,
         "classifiers": [eval_classifier("Rules v1 (before step-5 fix)", lambda t: (rules_v1(t), 0.0)),
@@ -72,6 +77,8 @@ def run_offline(label: str) -> dict:
 
 
 def run_live(models: list[str], judge: str, classifier_models: list[str], repeat: int, label: str) -> dict:
+    log.info("live evaluation started: models=%s judge=%s classifiers=%s repeat=%d", models, judge,
+             classifier_models, repeat)
     from llm import AnthropicClient, LLMError
     try:
         llm = AnthropicClient()

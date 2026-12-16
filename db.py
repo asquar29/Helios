@@ -16,6 +16,10 @@ from sqlalchemy import Boolean, DateTime, Integer, String, Text, create_engine
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
+from logger import get_logger
+
+log = get_logger("db")
+
 
 class Base(DeclarativeBase):
     pass
@@ -93,5 +97,6 @@ def make_engine(url: str) -> Engine:
 
 def init_db(engine: Engine, reset: bool = False) -> None:
     if reset:
+        log.warning("database reset: dropping all tables (%s)", engine.url.render_as_string(hide_password=True))
         Base.metadata.drop_all(engine)
     Base.metadata.create_all(engine)

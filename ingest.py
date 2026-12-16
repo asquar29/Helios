@@ -15,6 +15,10 @@ from typing import Optional
 from models import Channel, Consent, Lead
 from repository import Repository
 
+from logger import get_logger
+
+log = get_logger("ingest")
+
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 
@@ -84,6 +88,7 @@ def ingest_rows(repo: Repository, rows: list[dict]) -> IngestReport:
         # A lead we can't reach at all is useless, so reject it with a clear reason.
         if not phone and not email:
             report.rejected.append((i, "no valid phone or email"))
+            log.warning("ingest row %d rejected: no valid phone or email", i)
             continue
 
         existing = (repo.find_by_phone(phone) if phone else None) or (repo.find_by_email(email) if email else None)
@@ -91,8 +96,10 @@ def ingest_rows(repo: Repository, rows: list[dict]) -> IngestReport:
             # If this person said "stop" before, a fresh form fill must NOT revive them.
             if existing.consent.opted_out:
                 report.blocked_opted_out += 1
+                log.info("ingest row %d blocked: %s opted out earlier, not revived", i, existing.id)
             else:
                 report.duplicates += 1
+                log.info("ingest row %d is a duplicate of %s", i, existing.id)
             continue
 
         allowed = parse_consent(row.get("consent_channels", ""))
@@ -109,6 +116,9 @@ def ingest_rows(repo: Repository, rows: list[dict]) -> IngestReport:
         repo.upsert_lead(lead)
         report.created += 1
         report.created_ids.append(lead.id)
+        log.info("lead %s created (source=%s, consent=%s)", lead.id, lead.source,
+                 ",".join(c.value for c in allowed) or "none")
+    log.info("ingest done: %s", report.summary())
     return report
 
 

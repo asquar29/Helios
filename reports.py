@@ -19,7 +19,6 @@ enough data to mean something. The funnel is a snapshot of every lead in the sys
 from __future__ import annotations
 
 import json
-import logging
 import os
 import re
 import smtplib
@@ -38,7 +37,10 @@ from policy import to_ist
 from qualification import score_lead
 from repository import Repository
 
-log = logging.getLogger("sunpeak.reports")
+from logger import get_logger
+
+log = get_logger("reports")
+
 HERE = Path(__file__).parent
 
 DAY = timedelta(days=1)
@@ -367,6 +369,8 @@ def collect(repo: Repository, now: Optional[datetime] = None, data_note: str = "
 
     rep.insights = insights(rep)
     rep.summary = template_summary(rep)
+    log.info("report collected: %d leads, %d insights (%s)", len(leads), len(rep.insights),
+             ", ".join(i.severity for i in rep.insights) or "none")
     return rep
 
 
@@ -721,6 +725,7 @@ def deliver(r: Report, out_dir: str | Path = "reports") -> Delivery:
                        (f"daily-{stamp}.json", r.to_json()), ("latest.html", html)]:
         (out / name).write_text(body, encoding="utf-8")
         d.files.append(str(out / name))
+    log.info("report written to %s", out)
 
     host, to = os.getenv("SMTP_HOST"), os.getenv("REPORT_TO")
     if host and to:
@@ -737,6 +742,7 @@ def deliver(r: Report, out_dir: str | Path = "reports") -> Delivery:
                     s.login(os.getenv("SMTP_USER"), os.getenv("SMTP_PASSWORD", ""))
                 s.send_message(msg)
             d.email = f"sent to {to}"
+            log.info("report emailed")
         except Exception as e:                                   # noqa: BLE001
             d.email = f"FAILED: {e}"
             log.error("report email failed: %s", e)
@@ -749,6 +755,7 @@ def deliver(r: Report, out_dir: str | Path = "reports") -> Delivery:
             req = urllib.request.Request(hook, data=body, headers={"Content-Type": "application/json"})
             urllib.request.urlopen(req, timeout=10).read()
             d.webhook = "posted"
+            log.info("report posted to webhook")
         except Exception as e:                                   # noqa: BLE001
             d.webhook = f"FAILED: {e}"
             log.error("report webhook failed: %s", e)

@@ -38,6 +38,10 @@ from policy import can_contact, in_contact_window, next_window_start, to_ist
 from qualification import score_lead
 from repository import Repository
 
+from logger import get_logger
+
+log = get_logger("followups")
+
 CALLBACK_PREFIX = "callback:"      # written by the schedule_callback tool: a time the customer agreed to
 
 # Channels we can start a conversation on. Voice and web chat are inbound only in this build.
@@ -402,12 +406,16 @@ class FollowUpEngine:
         report = TickReport()
         self.plan(report)
         self.run_due(report)
+        log.info("follow-up tick: %s", report.summary())
         return report
 
     def _log(self, lead_id: str, action: str, reason: str, channel: Optional[Channel] = None,
              due_at: Optional[datetime] = None, report: Optional[TickReport] = None) -> None:
         self.repo.add_decision(EngineDecision(lead_id=lead_id, action=action, reason=reason, channel=channel,
                                               due_at=due_at, created_at=self._now()))
+        (log.warning if action in ("escalate", "stop") else log.info)(
+            "engine %s lead=%s channel=%s due=%s: %s", action, lead_id, channel.value if channel else "-",
+            due_at.isoformat(timespec="minutes") if due_at else "-", reason[:160])
         if report is not None:
             when = f" @ {to_ist(due_at):%a %d %b %H:%M} IST" if due_at else ""
             ch = f" [{channel.value}]" if channel else ""

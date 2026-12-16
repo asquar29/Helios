@@ -12,6 +12,10 @@ from ingest import ingest_rows
 from repository import Repository
 from synthetic_leads import DEMO_SCENARIOS, build_demo_scenarios, generate_rows
 
+from logger import get_logger
+
+log = get_logger("seed")
+
 
 def main() -> None:
     ap = argparse.ArgumentParser()
@@ -36,6 +40,7 @@ def main() -> None:
         print(f"  {key:24s} {lead_id:34s} {DEMO_SCENARIOS[key]['description']}")
 
     print("\nleads by stage:", repo.counts_by_stage())
+    log.info("seed done: %s", repo.counts_by_stage())
 
 
 if __name__ == "__main__":

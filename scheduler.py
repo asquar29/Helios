@@ -8,12 +8,14 @@ The daily management report (step 6) is a second job on the same scheduler, at 0
 """
 from __future__ import annotations
 
-import logging
 from typing import Callable
 
 from apscheduler.schedulers.background import BackgroundScheduler
 
-log = logging.getLogger("sunpeak.scheduler")
+from logger import get_logger
+
+log = get_logger("scheduler")
+
 
 
 def make_scheduler(engine, every_minutes: int = 5, on_tick: Callable | None = None,
@@ -29,6 +31,8 @@ def make_scheduler(engine, every_minutes: int = 5, on_tick: Callable | None = No
             log.exception("follow-up tick failed; will try again next time")
 
     sched = BackgroundScheduler(timezone="Asia/Kolkata")
+    log.info("scheduler: follow-ups every %d min%s", every_minutes, ", daily report at %02d:%02d IST" % (
+        report_hour, report_minute) if daily_report else "")
     sched.add_job(job, "interval", minutes=every_minutes, id="followups", max_instances=1, coalesce=True,
                   next_run_time=None)
     if daily_report is not None:

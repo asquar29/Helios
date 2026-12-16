@@ -6,7 +6,10 @@ with a learned model and see whether the extra complexity earns its keep.
 """
 from __future__ import annotations
 
+from logger import get_logger
 from models import Intent, Lead, LeadStage
+
+log = get_logger("qualification")
 
 # (field on Lead, how to say it in plain words)
 REQUIRED_FACTS = [
@@ -28,10 +31,13 @@ def is_qualified(lead: Lead) -> bool:
 
 def advance_stage(lead: Lead) -> Lead:
     """Move forward only. Never drag a quote-sent or escalated lead backwards."""
+    before = lead.stage
     if lead.stage == LeadStage.NEW:
         lead.stage = LeadStage.CONTACTED
     if lead.stage == LeadStage.CONTACTED and is_qualified(lead):
         lead.stage = LeadStage.QUALIFIED
+    if lead.stage != before:
+        log.debug("lead %s stage %s -> %s", lead.id, before.value, lead.stage.value)
     return lead
 
 

@@ -11,7 +11,6 @@ and uses its own database file, so it never touches your demo data.
 from __future__ import annotations
 
 import argparse
-import logging
 import time
 from datetime import timedelta
 
@@ -26,6 +25,10 @@ from models import utcnow
 from policy import to_ist
 from repository import Repository
 from synthetic_leads import build_demo_scenarios, generate_rows
+
+from logger import get_logger
+
+log = get_logger("followup_cli")
 
 
 def _llm(offline: bool):
@@ -79,7 +82,6 @@ def main() -> None:
     ap.add_argument("--step-hours", type=int, default=6)
     ap.add_argument("--n", type=int, default=10, help="random leads for `simulate`")
     args = ap.parse_args()
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
 
     if args.command == "simulate":
         return cmd_simulate(args.days, args.step_hours, args.n)

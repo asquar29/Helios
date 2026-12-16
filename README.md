@@ -238,6 +238,8 @@ All settings are environment variables. See [`.env.example`](.env.example).
 | `TICK_MINUTES` | `5` | How often the follow-up engine runs |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `REPORT_FROM`, `REPORT_TO` | *(none)* | Email the daily report |
 | `REPORT_WEBHOOK_URL` | *(none)* | Post the report summary to Slack or Teams |
+| `LOG_DIR` | `./logs` | One log file per run, e.g. `logs/12_16_2026_16_51_45.log` |
+| `LOG_LEVEL` | `INFO` | `DEBUG` for more detail, `WARNING` for less |
 
 Business rules (discount limit, contact hours, follow-up limit) and the product catalog can also be changed **live** from the Admin page.
 
@@ -263,6 +265,7 @@ sunpeak/
 ├── repository.py, db.py   # the only code that touches the database
 ├── ingest.py              # cleans and de-duplicates incoming leads
 ├── models.py, config.py   # data models and settings
+├── logger.py              # one shared logger: every module writes to logs/<timestamp>.log
 ├── products.json, knowledge.json   # catalog and FAQs (synthetic)
 ├── templates/             # HTML for the app and the report
 ├── tests/                 # 204 tests, all offline
@@ -270,6 +273,21 @@ sunpeak/
 ├── Dockerfile, render.yaml, .env.example
 └── *_cli.py, seed.py      # command-line tools (chat, follow-ups, reports, evaluation)
 ```
+
+---
+
+## Logs
+
+Every module logs through `logger.py`, so one run produces one file in `logs/` that follows each lead through the whole pipeline: ingestion → classification → tools → reply → follow-ups → conversion → report. Lines carry lead ids, intents, tools, costs and timings. Phone numbers, emails and message text are never logged.
+
+```
+[ 2026-12-16 16:51:57,619 ] 183 sunpeak.tools - INFO - discount check lead=L-ab1b403c product=SP-8K requested=20.0% decision=needs_human_approval offered=3.0%
+[ 2026-12-16 16:51:57,670 ] 265 sunpeak.tools - INFO - site survey booked: lead=L-ab1b403c slot=2026-12-17T10:00:00+05:30
+[ 2026-12-16 16:51:57,688 ] 127 sunpeak.repository - INFO - lead L-ab1b403c CONVERTED: token of Rs 10000 recorded
+[ 2026-12-16 16:51:57,714 ] 265 sunpeak.agent - ERROR - lead L-demo-api_failure: model failed (injected fault: APIConnectionError (demo switch)); recovering
+```
+
+Follow one lead: `grep L-ab1b403c logs/*.log`. Only problems: `grep -E "WARNING|ERROR" logs/*.log`.
 
 ---
 

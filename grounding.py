@@ -16,6 +16,10 @@ from typing import Any, Iterable
 
 from config import settings
 
+from logger import get_logger
+
+log = get_logger("grounding")
+
 _MONEY = re.compile(r"(?:rs\.?|₹|inr)\s*([\d,]+(?:\.\d+)?)\s*(lakhs?|lacs?|k\b)?", re.IGNORECASE)
 _PCT = [re.compile(r"(\d+(?:\.\d+)?)\s*%\s*(?:off|discount)", re.IGNORECASE),
         re.compile(r"discount\s+of\s+(\d+(?:\.\d+)?)\s*%", re.IGNORECASE)]
@@ -95,4 +99,6 @@ def find_ungrounded(reply: str, tool_results: list, catalog: dict, customer_text
                 problems.append(f"discount '{m.group(0).strip()}' was not approved by check_discount")
             elif pct > cap and pct not in customer_numbers:
                 problems.append(f"discount '{m.group(0).strip()}' is above the agent limit of {cap}%")
+    if problems:
+        log.warning("grounding check blocked a draft: %s", "; ".join(problems))
     return problems

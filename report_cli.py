@@ -15,6 +15,10 @@ from db import init_db, make_engine
 from repository import Repository
 from reports import run_daily_report
 
+from logger import get_logger
+
+log = get_logger("report_cli")
+
 
 def main() -> None:
     ap = argparse.ArgumentParser()
@@ -43,6 +47,7 @@ def main() -> None:
             llm = AnthropicClient()
         except LLMError as e:
             print(f"AI summary off ({e}); using the template.")
+    log.info("report_cli: building report (demo=%s, ai=%s)", args.demo, bool(llm))
     r, d = run_daily_report(Repository(engine), llm=llm, out_dir=args.out, data_note=note)
     print(r.summary, "\n")
     for i in r.insights:

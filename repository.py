@@ -17,6 +17,10 @@ from db import BookingRow, DecisionRow, DispositionRow, FollowUpRow, LeadRow, Me
 from models import (Booking, Channel, Disposition, EngineDecision, FollowUp, Lead, LeadStage, LossReason, Message,
                     StageChange, TERMINAL_STAGES, utcnow)
 
+from logger import get_logger
+
+log = get_logger("repository")
+
 
 def _naive_utc(dt: datetime) -> datetime:
     """SQLite drops timezones, so we store everything as naive UTC and convert at the edges."""
@@ -96,7 +100,8 @@ class Repository:
         lead.consent.opted_out_at = when or utcnow()
         lead.stage = LeadStage.OPTED_OUT
         self.upsert_lead(lead)
-        self.cancel_pending_followups(lead_id)
+        n = self.cancel_pending_followups(lead_id)
+        log.info("lead %s opted out; %d planned follow-ups cancelled", lead_id, n)
         return lead
 
     def mark_lost(self, lead_id: str, reason: LossReason) -> Optional[Lead]:
@@ -108,6 +113,7 @@ class Repository:
             lead.stage = LeadStage.LOST
             lead.loss_reason = reason
             self.upsert_lead(lead)
+            log.info("lead %s marked lost (%s)", lead_id, reason.value)
         self.cancel_pending_followups(lead_id)
         return lead
 
@@ -118,6 +124,7 @@ class Repository:
             return None
         lead.stage = LeadStage.CONVERTED
         self.upsert_lead(lead)
+        log.info("lead %s CONVERTED: token of Rs %s recorded", lead_id, amount_inr)
         self.cancel_pending_followups(lead_id)
         self.add_message(Message(id=f"M-conv-{lead_id}-{int((when or utcnow()).timestamp())}", lead_id=lead_id,
                                  role="system", channel=Channel.WEB_CHAT, created_at=when or utcnow(),
@@ -205,6 +212,7 @@ class Repository:
                             .where(FollowUpRow.id == followup_id, FollowUpRow.done.is_(False))
                             .values(done=True))
             if res.rowcount != 1:
+                log.debug("follow-up %s already claimed by another run", followup_id)
                 return False
             row = s.get(FollowUpRow, followup_id)
             fu = FollowUp.model_validate_json(row.data)

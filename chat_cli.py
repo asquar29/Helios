@@ -19,6 +19,10 @@ from llm import AnthropicClient, LLMError
 from repository import Repository
 from synthetic_leads import DEMO_SCENARIOS, build_demo_scenarios
 
+from logger import get_logger
+
+log = get_logger("chat_cli")
+
 
 def main() -> None:
     ap = argparse.ArgumentParser()
@@ -48,6 +52,7 @@ def main() -> None:
         text = input("you > ").strip()
         if text.lower() in {"quit", "exit", ""}:
             break
+        log.info("chat_cli turn on %s", lead_id)
         r = agent.handle_message(lead_id, text)
         print(f"\nSunny > {r.text or '(no reply: ' + r.blocked_reason + ')'}")
         used = ", ".join(t["name"] for t in r.tools_used) or "none"

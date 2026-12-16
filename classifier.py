@@ -20,6 +20,10 @@ from typing import Optional
 from llm import LLMClient, LLMError
 from models import Intent
 
+from logger import get_logger
+
+log = get_logger("classifier")
+
 # ----------------------------------------------------------------- opt-out
 _OPT_OUT_PATTERNS = [
     r"\bstop\s+(?:\w+\s+){0,2}(?:messag\w*|text\w*|call\w*|contact\w*|send\w*|email\w*|bother\w*|disturb\w*|whatsapp)",
@@ -125,6 +129,7 @@ class IntentClassifier:
             intent = Intent(data["intent"])
             sentiment = max(-1.0, min(1.0, float(data["sentiment"])))
             return Classification(intent, sentiment, resp.cost_usd, "llm")
-        except (LLMError, KeyError, ValueError, TypeError, json.JSONDecodeError):
+        except (LLMError, KeyError, ValueError, TypeError, json.JSONDecodeError) as e:
             # Model down or rambling: rules still give a usable answer.
+            log.warning("classifier model failed (%s); using rules -> %s", type(e).__name__, fallback.intent.value)
             return fallback

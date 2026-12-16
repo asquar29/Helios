@@ -23,7 +23,6 @@ from __future__ import annotations
 import csv
 import io
 import json
-import logging
 import os
 import secrets
 from datetime import timedelta
@@ -51,7 +50,10 @@ from repository import Repository
 from synthetic_activity import SYNTHETIC_SOURCE, build_activity
 from synthetic_leads import DEMO_SCENARIOS, build_demo_scenarios, generate_rows
 
-log = logging.getLogger("sunpeak.app")
+from logger import get_logger
+
+log = get_logger("app")
+
 HERE = Path(__file__).parent
 templates = Jinja2Templates(directory=str(HERE / "templates" / "app"))
 templates.env.filters["ist"] = lambda d: to_ist(d).strftime("%a %d %b %H:%M") if d else "–"
@@ -79,6 +81,7 @@ class AppState:
                                      skip_sources=frozenset({SYNTHETIC_SOURCE}))
         self.last_tick = None
         self.last_report = None
+        log.info("app state ready: mode=%s db=%s", self.mode, self.engine_db.url.render_as_string(hide_password=True))
         self.scheduler = None
         if enable_scheduler:
             from scheduler import make_scheduler
@@ -113,6 +116,7 @@ class AppState:
         self.agent.kb = self.kb
 
     def reset_demo(self, history: bool = True, random_leads: int = 12):
+        log.warning("demo data reset (history=%s, random leads=%d)", history, random_leads)
         init_db(self.engine_db, reset=True)
         self.clock.reset()
         if history:
@@ -216,6 +220,7 @@ def human_action(lead_id: str, action: str = Form(...), text: str = Form(""), re
     st = get_state()
     lead = _lead_or_404(lead_id)
     now = st.clock.now()
+    log.info("human action %r on lead %s", action, lead_id)
     if action == "reply" and text.strip():
         st.repo.add_message(Message(id=f"M-h-{secrets.token_hex(5)}", lead_id=lead_id, role="human",
                                     channel=lead.consent.preferred_channel or Channel.WHATSAPP,
@@ -307,6 +312,7 @@ async def ingest(file: Optional[UploadFile] = File(None), name: str = Form(""), 
     else:
         rows = [{"name": name, "phone": phone, "email": email, "city": city, "monthly_bill_inr": monthly_bill_inr,
                  "consent_channels": consent_channels, "source": "web_form"}]
+    log.info("ingest request: %d row(s) via %s", len(rows), "CSV upload" if file is not None and file.filename else "form")
     rep = ingest_rows(st.repo, rows)
     st.engine.plan()                                        # new leads get their first contact planned right away
     return _back("/", rep.summary() + "".join(f"; row {n}: {why}" for n, why in rep.rejected[:5]))
@@ -475,7 +481,18 @@ def healthz() -> dict:
 
 @app.middleware("http")
 async def health_without_auth(request: Request, call_next):
-    """/healthz answers before routing, so the hosting platform can probe it without the password."""
+    """/healthz answers before routing, so the hosting platform can probe it without the password.
+    Every other request is logged with its status and duration."""
     if request.url.path == "/healthz":
         return JSONResponse(healthz())
-    return await call_next(request)
+    import time
+    t0 = time.perf_counter()
+    try:
+        response = await call_next(request)
+    except Exception:
+        log.exception("request failed: %s %s", request.method, request.url.path)
+        raise
+    ms = (time.perf_counter() - t0) * 1000
+    (log.warning if response.status_code >= 400 else log.info)(
+        "%s %s -> %d (%.0f ms)", request.method, request.url.path, response.status_code, ms)
+    return response

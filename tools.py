@@ -12,7 +12,6 @@ Everything the agent can *do* goes through this file. A few design choices:
 """
 from __future__ import annotations
 
-import logging
 import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Callable, Optional
@@ -23,7 +22,10 @@ from models import (Booking, Channel, FollowUp, LeadStage, Message, utcnow)
 from policy import IST, Decision, can_contact, in_contact_window, next_window_start, to_ist
 from repository import Repository
 
-log = logging.getLogger("sunpeak.tools")
+from logger import get_logger
+
+log = get_logger("tools")
+
 
 # Back-of-the-envelope assumptions for savings. They are returned with every
 # estimate, so the customer (and a reviewer) can see exactly what was assumed.
@@ -58,10 +60,14 @@ class ToolBox:
     def run(self, name: str, args: Optional[dict] = None) -> dict:
         fn = self._dispatch.get(name)
         if fn is None:
+            log.warning("lead %s: model asked for unknown tool %r", self.lead_id, name)
             return {"ok": False, "error": f"unknown tool '{name}'"}
         try:
-            return fn(**(args or {}))
+            out = fn(**(args or {}))
+            log.info("tool %s lead=%s ok=%s", name, self.lead_id, out.get("ok"))
+            return out
         except TypeError as e:
+            log.warning("tool %s lead=%s bad arguments: %s", name, self.lead_id, e)
             return {"ok": False, "error": f"bad arguments for {name}: {e}"}
         except Exception as e:                       # noqa: BLE001 - recovery matters more here
             log.exception("tool %s failed", name)
@@ -174,6 +180,8 @@ class ToolBox:
             # Over our authority: offer the most we can, and say a human must decide the rest.
             decision, offered = "needs_human_approval", cap
         final = round(price * (1 - offered / 100))
+        log.info("discount check lead=%s product=%s requested=%s%% decision=%s offered=%s%%",
+                 self.lead_id, p["id"], requested_pct, decision, offered)
         # Leave an audit trail. Reports (step 6) will count discounts given.
         self.repo.add_message(Message(
             id=_short_id("M"), lead_id=self.lead_id, role="system", channel=Channel.WEB_CHAT,
@@ -254,6 +262,7 @@ class ToolBox:
             return {"ok": False, "error": "that slot is not available", "available": self.get_survey_slots()["slots"]}
         self.repo.add_booking(Booking(id=_short_id("B"), lead_id=lead.id,
                                       slot_at=wanted.astimezone(timezone.utc)))
+        log.info("site survey booked: lead=%s slot=%s", lead.id, wanted.isoformat())
         if lead.stage in (LeadStage.NEW, LeadStage.CONTACTED, LeadStage.QUALIFIED):
             lead.stage = LeadStage.SURVEY_BOOKED
             self.repo.upsert_lead(lead)
@@ -298,6 +307,7 @@ class ToolBox:
         lead.stage = LeadStage.ESCALATED
         self.repo.upsert_lead(lead)
         self.repo.cancel_pending_followups(lead.id)       # a human owns the lead, so the bot stays quiet
+        log.warning("lead %s ESCALATED to a human (priority=%s): %s", lead.id, priority, reason[:120])
         self.repo.add_message(Message(id=_short_id("M"), lead_id=lead.id, role="system",
                                       channel=Channel.WEB_CHAT, text=f"ESCALATED priority={priority}: {reason}"))
         return {"ok": True, "stage": lead.stage.value, "priority": priority,
