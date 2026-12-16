@@ -31,10 +31,13 @@ _OPT_OUT_PATTERNS = [
     r"\bremove\s+(?:me|my\s+(?:number|name|email))\b",
     r"\bno\s+(?:more|further)\s+(?:messages?|calls?|contact|communication|texts?|emails?)\b",
     r"\bleave\s+me\s+alone\b",
-    # A little Hinglish, because many customers write that way.
-    r"\bmat\s+(?:karo|karna|bhejo|bhejna|call|message)\b",
-    r"\bband\s+karo\b",
-    r"\bpareshan\s+mat\b",
+    # A little Hinglish, because many customers write that way. Each rule needs a CONTACT word
+    # ("call", "message"...) before "mat"/"band": "tension mat karo" or "jaldi mat karo" are
+    # everyday phrases, and treating them as opt-outs would silently lose the customer for good.
+    r"\b(?:call|calls|phone|message|messages|msg|sms|text|whatsapp|contact)\s+(?:\w+\s+)?"
+    r"(?:mat|na|nahi|nahin)\s+(?:karo|karna|kijiye|kariye|bhejo|bhejna|bhejiye)\b",
+    r"\b(?:call|calls|message|messages|msg|sms|whatsapp)\s+(?:\w+\s+)?band\s+(?:karo|kijiye|kariye|kar\s+do)\b",
+    r"\bpareshan\s+(?:mat|na)\s+(?:karo|kijiye|kariye)\b",
 ]
 _OPT_OUT_RE = re.compile("|".join(f"(?:{p})" for p in _OPT_OUT_PATTERNS), re.IGNORECASE)
 
@@ -46,6 +49,11 @@ def is_opt_out(text: str) -> bool:
 # --------------------------------------------------------------- heuristics
 _RULES = [  # order matters: the first match wins, so the most important intents come first
     (Intent.COMPLAINT, r"consumer court|lawyer|legal action|\bpolice\b|\bcomplain\w*|\bcheated\b|worst (?:service|company|experience)|useless people"),
+    # A clear "no" to the sale. "not interested in the battery" is NOT this (that is a product choice),
+    # hence the look-ahead. Unlike an opt-out, the person may still write to us and get answers.
+    (Intent.NOT_INTERESTED, r"\bnot interested\b(?!\s+in\b)|no,? thanks|no thank you|\b(?:don'?t|do not) want (?:it|solar|this)\b|"
+                            r"not (?:looking|going) (?:for|to go)|already (?:installed|bought|got) (?:solar|it|one|a system)|"
+                            r"decided against|going with (?:another|the other|someone else)"),
     (Intent.DISCOUNT_REQUEST, r"discount|% ?off|\boff\b.*\b(?:price|cost)|reduce (?:the )?price|lower (?:the )?price|best price|negotiat"),
     (Intent.COMPARING_COMPETITOR, r"another company|other company|competitor|someone else|other vendor|elsewhere|quoted me|cheaper (?:from|at|than)|\bvs\b"),
     (Intent.READY_TO_BUY, r"let'?s (?:do|go|proceed)|go ahead|\bproceed\b|\bbook (?:it|now|the)\b|ready to (?:buy|book|pay)|send (?:the )?payment|pay the token|i'?ll take"),

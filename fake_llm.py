@@ -29,6 +29,29 @@ def use(name: str, **args) -> LLMResponse:
                        raw_content=[{"type": "tool_use", "id": tid, "name": name, "input": args}])
 
 
+class OfflineLLM:
+    """A no-key stand-in for demos of the follow-up engine.
+
+    It writes a plain, clearly-labelled message from the purpose in the prompt, so you can
+    watch the engine run (who, when, which channel, when it stops) without an API key or cost.
+    It never states a price, so it always passes the grounding check.
+    """
+
+    def __init__(self):
+        self.calls = 0
+
+    def complete(self, *, system: str, messages: list, tools: Optional[list] = None,
+                 model: str = "offline", max_tokens: int = 700) -> LLMResponse:
+        self.calls += 1
+        name = next((line.split(":", 1)[1].strip() for line in system.splitlines()
+                     if line.startswith("- name:")), "there")
+        purpose = next((line.split("Purpose:", 1)[1].split(". What to remember")[0].strip()
+                        for line in system.splitlines() if "Purpose:" in line), "")
+        if purpose:
+            return say(f"[offline draft] Hi {name}, this is Sunny from SunPeak Solar. ({purpose[:90]})")
+        return say(f"[offline draft] Thanks {name}, noted. A colleague can help with details.")
+
+
 class ScriptedLLM:
     """Returns the scripted steps in order. An Exception in the script is raised instead."""
 

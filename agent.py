@@ -28,7 +28,8 @@ from config import settings
 from grounding import find_ungrounded
 from knowledge import KnowledgeBase
 from llm import LLMClient, LLMError
-from models import Channel, Disposition, Intent, Lead, LeadStage, Message, utcnow
+from models import (NUDGE_PREFIX, RESUME_PREFIX, Channel, Disposition, Intent, Lead, LeadStage, Message,
+                    utcnow)
 from policy import can_contact, next_window_start, to_ist
 from prompts import build_system_prompt
 from qualification import advance_stage, missing_facts, score_lead
@@ -179,6 +180,10 @@ class SalesAgent:
 
         lead.unanswered_followups = 0                    # they replied, so the follow-up clock resets
         self.repo.upsert_lead(lead)
+        # Nudges we planned on our own are pointless now that they wrote, and so is a pending
+        # "resume after outage" (we are answering right now). Callbacks they agreed to stay.
+        self.repo.cancel_pending_followups(lead_id, reason_prefix=NUDGE_PREFIX)
+        self.repo.cancel_pending_followups(lead_id, reason_prefix=RESUME_PREFIX)
         toolbox = ToolBox(self.repo, self.kb, lead_id, now_fn=self._now)
 
         # 2. Clear opt-out: rules only, no model, no delay.
@@ -195,7 +200,8 @@ class SalesAgent:
         meter = _Meter()
 
         # 3. Classify, then store the customer's message with its labels.
-        recent = [m.text for m in self.repo.get_messages(lead_id, limit=4)]
+        # Only real conversation: audit lines such as "DISCOUNT_CHECK ..." would confuse the classifier.
+        recent = [m.text for m in self.repo.get_messages(lead_id, limit=8) if m.role != "system"][-4:]
         cls = self.classifier.classify(text, recent)
         meter.cost += cls.cost_usd
         self._save(lead_id, "customer", text, channel, intent=cls.intent, sentiment=cls.sentiment)
@@ -267,8 +273,13 @@ class SalesAgent:
 
     # ------------------------------------------------------- agent starts it
     def send_outbound(self, lead_id: str, purpose: str, context_note: str = "",
-                      channel: Optional[Channel] = None) -> AgentReply:
-        """We reach out first (new lead or a follow-up). The consent and hours rules run before any model call."""
+                      channel: Optional[Channel] = None, count_as_followup: bool = True) -> AgentReply:
+        """We reach out first (new lead or a follow-up). The consent and hours rules run before any model call.
+
+        count_as_followup=False is for messages that are not a nudge, such as resuming a chat
+        after an outage: the customer was waiting for us, so it must not count towards the
+        "stop after 5 unanswered" limit.
+        """
         started = time.perf_counter()
         lead = self.repo.get_lead(lead_id)
         if lead is None:
@@ -303,7 +314,9 @@ class SalesAgent:
             return AgentReply(text="", lead_id=lead_id, suppressed=True, degraded=True, blocked_reason=str(e))
 
         lead = self.repo.get_lead(lead_id)
-        lead.unanswered_followups += 1
+        if count_as_followup:
+            lead.unanswered_followups += 1
+        advance_stage(lead)                              # a NEW lead we just wrote to is now CONTACTED
         self.repo.upsert_lead(lead)
         latency_ms = int((time.perf_counter() - started) * 1000)
         self._save(lead_id, "agent", text, ch, latency_ms=latency_ms, cost_usd=round(meter.cost, 6))
@@ -364,6 +377,8 @@ class SalesAgent:
             return "callback_booked", objections, "follow up at the agreed time"
         if any(isinstance(r, dict) and r.get("decision") == "needs_human_approval" for r in tool_results):
             return "discount_above_authority", objections, "manager decision on discount"
+        if cls.intent == Intent.NOT_INTERESTED:
+            return "not_interested", objections, "close the lead unless they re-engage"
         mapping = {Intent.COMPARING_COMPETITOR: "comparing_competitor", Intent.UNDECIDED: "interested_undecided",
                    Intent.READY_TO_BUY: "ready_to_buy", Intent.OBJECTION: "objection_raised",
                    Intent.DISCOUNT_REQUEST: "discount_requested"}

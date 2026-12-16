@@ -39,6 +39,11 @@ class LeadStage(str, Enum):
 
 TERMINAL_STAGES = {LeadStage.CONVERTED, LeadStage.LOST, LeadStage.OPTED_OUT}
 
+# FollowUp.reason prefixes. "nudge:" rows are planned by the follow-up engine on its own and are
+# cancelled as soon as the customer writes. "callback:" rows were agreed with the customer and stay.
+NUDGE_PREFIX = "nudge:"
+RESUME_PREFIX = "callback: AI unavailable"
+
 
 class Intent(str, Enum):
     PRODUCT_QUESTION = "product_question"
@@ -50,6 +55,7 @@ class Intent(str, Enum):
     OBJECTION = "objection"
     CALLBACK_REQUEST = "callback_request"
     OPT_OUT = "opt_out"
+    NOT_INTERESTED = "not_interested"   # a clear "no" (stop selling), but not "never contact me"
     COMPLAINT = "complaint"
     SMALL_TALK = "small_talk"
     UNKNOWN = "unknown"
@@ -118,6 +124,7 @@ class FollowUp(BaseModel):
     reason: str                     # why the agent decided to follow up
     context_note: str               # what to remember when the time comes
     done: bool = False
+    attempts: int = 0               # how many times sending was tried and failed (model down, draft blocked)
     created_at: datetime = Field(default_factory=utcnow)
 
 
@@ -129,6 +136,20 @@ class Booking(BaseModel):
     kind: str = "site_survey"
     slot_at: datetime               # stored in UTC
     status: str = "booked"          # booked | cancelled
+    created_at: datetime = Field(default_factory=utcnow)
+
+
+class EngineDecision(BaseModel):
+    """One decision the follow-up engine made about a lead, with its reason.
+
+    Kept so that "why did the bot message me on SMS at 6pm?" has a written answer,
+    and so the reports (step 6) can count what the engine did.
+    """
+    lead_id: str
+    action: str                     # plan | send | skip | reschedule | stop | escalate
+    reason: str
+    channel: Optional[Channel] = None
+    due_at: Optional[datetime] = None
     created_at: datetime = Field(default_factory=utcnow)
 
 

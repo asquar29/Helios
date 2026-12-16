@@ -63,6 +63,17 @@ class DispositionRow(Base):
     data: Mapped[str] = mapped_column(Text)
 
 
+class DecisionRow(Base):
+    """What the follow-up engine decided and why (step 5)."""
+    __tablename__ = "engine_decisions"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    lead_id: Mapped[str] = mapped_column(String(40), index=True)
+    action: Mapped[str] = mapped_column(String(20), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, index=True)
+    data: Mapped[str] = mapped_column(Text)
+
+
 class BookingRow(Base):
     __tablename__ = "bookings"
 

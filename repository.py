@@ -9,12 +9,13 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Optional
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import sessionmaker
 
-from db import BookingRow, DispositionRow, FollowUpRow, LeadRow, MessageRow
-from models import Booking, Disposition, FollowUp, Lead, LeadStage, Message, utcnow
+from db import BookingRow, DecisionRow, DispositionRow, FollowUpRow, LeadRow, MessageRow
+from models import (Booking, Disposition, EngineDecision, FollowUp, Lead, LeadStage, LossReason, Message,
+                    TERMINAL_STAGES, utcnow)
 
 
 def _naive_utc(dt: datetime) -> datetime:
@@ -95,6 +96,18 @@ class Repository:
         self.cancel_pending_followups(lead_id)
         return lead
 
+    def mark_lost(self, lead_id: str, reason: LossReason) -> Optional[Lead]:
+        """Close a lead as lost and cancel anything still planned for it."""
+        lead = self.get_lead(lead_id)
+        if lead is None:
+            return None
+        if lead.stage not in TERMINAL_STAGES:
+            lead.stage = LeadStage.LOST
+            lead.loss_reason = reason
+            self.upsert_lead(lead)
+        self.cancel_pending_followups(lead_id)
+        return lead
+
     # ------------------------------------------------------------- messages
     def add_message(self, msg: Message) -> Message:
         with self._sf.begin() as s:
@@ -155,16 +168,55 @@ class Repository:
             row.done = True
             row.data = fu.model_dump_json()
 
-    def cancel_pending_followups(self, lead_id: str) -> int:
+    def claim_followup(self, followup_id: str) -> bool:
+        """Atomically mark a follow-up as taken. Returns False if someone else got it first.
+
+        This is what stops two scheduler runs that overlap from messaging the same
+        person twice: only one UPDATE can flip done from False to True.
+        """
+        with self._sf.begin() as s:
+            res = s.execute(update(FollowUpRow)
+                            .where(FollowUpRow.id == followup_id, FollowUpRow.done.is_(False))
+                            .values(done=True))
+            if res.rowcount != 1:
+                return False
+            row = s.get(FollowUpRow, followup_id)
+            fu = FollowUp.model_validate_json(row.data)
+            fu.done = True
+            row.data = fu.model_dump_json()
+            return True
+
+    def cancel_pending_followups(self, lead_id: str, reason_prefix: Optional[str] = None) -> int:
+        """Cancel planned follow-ups. With reason_prefix, only those whose reason starts with it."""
         with self._sf.begin() as s:
             rows = list(s.scalars(select(FollowUpRow).where(
                 FollowUpRow.lead_id == lead_id, FollowUpRow.done.is_(False))))
+            n = 0
             for row in rows:
                 fu = FollowUp.model_validate_json(row.data)
+                if reason_prefix and not fu.reason.startswith(reason_prefix):
+                    continue
                 fu.done = True
                 row.done = True
                 row.data = fu.model_dump_json()
-            return len(rows)
+                n += 1
+            return n
+
+    # ------------------------------------------------------- engine decisions
+    def add_decision(self, d: EngineDecision) -> EngineDecision:
+        with self._sf.begin() as s:
+            s.add(DecisionRow(lead_id=d.lead_id, action=d.action, created_at=_naive_utc(d.created_at),
+                              data=d.model_dump_json()))
+        return d
+
+    def get_decisions(self, lead_id: Optional[str] = None, action: Optional[str] = None) -> list[EngineDecision]:
+        q = select(DecisionRow).order_by(DecisionRow.created_at, DecisionRow.id)
+        if lead_id:
+            q = q.where(DecisionRow.lead_id == lead_id)
+        if action:
+            q = q.where(DecisionRow.action == action)
+        with self._sf() as s:
+            return [EngineDecision.model_validate_json(r.data) for r in s.scalars(q)]
 
     # -------------------------------------------------------------- bookings
     def add_booking(self, b: Booking) -> Booking:
