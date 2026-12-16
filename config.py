@@ -33,12 +33,14 @@ class Settings:
     classifier_model: str = field(default_factory=lambda: os.getenv("CLASSIFIER_MODEL", "claude-haiku-5-5"))
     database_url: str = field(default_factory=lambda: os.getenv("DATABASE_URL", "sqlite:///sunpeak.db"))
     timezone: str = "Asia/Kolkata"
-    # USD per million tokens as (input, output). These are PLACEHOLDERS for the cost
-    # reports: replace them with the current published prices before trusting any
-    # unit-economics number.
+    # USD per million tokens as (input, output), standard API rates checked against
+    # https://platform.claude.com/docs/en/about-claude/pricing on 2026-12-16.
+    # Haiku 5.5 is the rate for prompts up to 100K tokens (all of ours are far below that).
+    # Prompt caching would lower the input cost further; not used yet.
     model_prices: dict = field(default_factory=lambda: {
-        "claude-sonnet-5-5": (3.0, 15.0),
-        "claude-haiku-5-5": (1.0, 5.0),
+        "claude-opus-5-5": (4.0, 20.0),
+        "claude-sonnet-5-5": (2.0, 10.0),
+        "claude-haiku-5-5": (0.10, 0.50),
     })
     rules: BusinessRules = field(default_factory=BusinessRules)
 

@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}SunPeak Solar · AI sales agent{% endblock %}</title>
+<style>
+  :root { color-scheme: light;
+    --bg: #f6f6f4; --card: #ffffff; --border: #e3e3df; --text: #191919; --muted: #666666;
+    --accent: #257de0; --accent-ink: #ffffff; --cust: #dcf3e4; --agent: #ffffff; --human: #fff1d6; --sys: #eef1f5;
+    --bad: #c62828; --bad-bg: #fdecec; --warn: #9a6700; --warn-bg: #fff4d6; --good: #0b7a2a; --good-bg: #e7f6ec; }
+  @media (prefers-color-scheme: dark) { :root { color-scheme: dark;
+    --bg: #111111; --card: #191919; --border: #2e2e2e; --text: #efefef; --muted: #9c9c9c;
+    --accent: #338ced; --cust: #17392a; --agent: #222222; --human: #3a2f12; --sys: #1b2430;
+    --bad: #ff8a80; --bad-bg: #3a1c1c; --warn: #f2c14e; --warn-bg: #3a2f12; --good: #5fd17a; --good-bg: #16301f; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  a { color: var(--accent); text-decoration: none; } a:hover { text-decoration: underline; }
+  nav { display: flex; gap: 18px; align-items: center; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+  nav .brand { font-weight: 700; margin-right: 10px; color: var(--text); }
+  nav .count { background: var(--bad); color: #fff; border-radius: 999px; font-size: 11px; padding: 1px 7px; margin-left: 3px; }
+  main { max-width: 1180px; margin: 0 auto; padding: 22px 20px 60px; }
+  h1 { font-size: 24px; margin: 4px 0 14px; } h2 { font-size: 17px; margin: 0 0 12px; } h3 { font-size: 15px; margin: 14px 0 8px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; margin-bottom: 16px; }
+  .grid { display: grid; gap: 16px; } .g2 { grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); }
+  .g3 { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+  .muted { color: var(--muted); } .small { font-size: 13px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 12.5px; }
+  .pill { font-size: 12px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--border); white-space: nowrap; }
+  .banner { padding: 9px 24px; font-size: 14px; }
+  .banner.bad { background: var(--bad-bg); color: var(--bad); } .banner.warn { background: var(--warn-bg); color: var(--warn); }
+  .msg { background: var(--good-bg); color: var(--good); border-radius: 8px; padding: 8px 12px; margin-bottom: 14px; font-size: 14px; }
+  button, .btn { font: inherit; font-size: 14px; padding: 7px 14px; border-radius: 8px; border: 1px solid var(--accent);
+                 background: var(--accent); color: var(--accent-ink); cursor: pointer; }
+  button.ghost { background: transparent; color: var(--accent); }
+  button.danger { background: var(--bad); border-color: var(--bad); }
+  input, select, textarea { font: inherit; font-size: 14px; padding: 7px 9px; border-radius: 8px; border: 1px solid var(--border);
+                            background: var(--card); color: var(--text); }
+  textarea { width: 100%; } form.inline { display: inline; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  code, pre { font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; }
+  pre { white-space: pre-wrap; background: var(--sys); padding: 10px; border-radius: 8px; }
+  {% block style %}{% endblock %}
+</style>
+</head>
+<body>
+<nav>
+  <a class="brand" href="/">☀ SunPeak · AI sales agent</a>
+  <a href="/">Leads</a>
+  <a href="/inbox">Human inbox{% if waiting %}<span class="count">{{ waiting }}</span>{% endif %}</a>
+  <a href="/outbox">Follow-ups</a>
+  <a href="/dashboard">Dashboard</a>
+  <a href="/evaluation">Evaluation</a>
+  <a href="/admin">Admin &amp; demo controls</a>
+  <span class="muted small" style="margin-left:auto">{{ now | ist }} IST</span>
+</nav>
+{% if mode == 'rulebot' %}<div class="banner warn">No ANTHROPIC_API_KEY set: replies come from the rule-based stand-in (the "script" baseline), not Claude. Set the key to use the real agent.</div>{% endif %}
+{% if fault != 'off' %}<div class="banner bad">Failure injection is ON ({{ fault }}): every AI call fails. Customers get honest holding replies and their chats are queued. <a href="/admin">Turn it off</a></div>{% endif %}
+{% if offset_h %}<div class="banner warn">Demo clock is {{ offset_h }} hours ahead of real time. <a href="/admin">Reset</a></div>{% endif %}
+<main>
+{% if msg %}<div class="msg">{{ msg }}</div>{% endif %}
+{% block content %}{% endblock %}
+</main>
+</body>
+</html>

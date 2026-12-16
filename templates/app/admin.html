@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Admin &amp; demo controls</h1>
+
+<div class="grid g2">
+<div class="card">
+  <h2>AI failure switch</h2>
+  <p class="small muted">Simulate an external AI/API failure. Every model call fails; customers get an honest holding reply, chats are queued to resume, and the circuit breaker fails fast after 3 errors. Turn it off and move the clock 30+ minutes: the queued chats resume on their own.</p>
+  <form method="post" action="/admin/fault" class="row">
+    {% for m in ['off','down','slow','garbage'] %}
+      <button name="mode" value="{{ m }}" class="{% if fault != m %}ghost{% endif %} {% if m != 'off' and fault == m %}danger{% endif %}">{{ m }}</button>
+    {% endfor %}
+  </form>
+  <table class="small" style="margin-top:10px">
+    {% for k, v in llm_status.items() %}<tr><td>{{ k.replace('_',' ') }}</td><td>{{ v }}</td></tr>{% endfor %}
+    <tr><td>model mode</td><td>{{ mode }}</td></tr>
+  </table>
+</div>
+
+<div class="card">
+  <h2>Demo clock and engine</h2>
+  <p class="small muted">The follow-up engine runs every 5 minutes and the daily report at 08:30 IST on their own. For a live demo, move time forward; the engine runs immediately after each jump.</p>
+  <form method="post" action="/admin/clock" class="row">
+    <button name="hours" value="0.17" class="ghost">+10 min</button>
+    <button name="hours" value="1" class="ghost">+1 hour</button>
+    <button name="hours" value="24" class="ghost">+1 day</button>
+    <button name="hours" value="48" class="ghost">+2 days</button>
+    <button name="reset" value="1" class="ghost">Back to real time</button>
+  </form>
+  <div class="row" style="margin-top:10px">
+    <form method="post" action="/admin/tick"><button>Run follow-up engine now</button></form>
+    <form method="post" action="/admin/report"><button>Build daily report now</button></form>
+  </div>
+  {% if jobs %}<p class="small muted">Scheduled: {% for j, t in jobs %}{{ j }} next {{ t | ist }}{% if not loop.last %} · {% endif %}{% endfor %}</p>{% endif %}
+  {% if last_tick %}<p class="small"><b>Last engine run</b> {{ last_tick.at | ist }}: {{ last_tick.summary }}</p>
+    {% if last_tick.lines %}<pre>{{ last_tick.lines | join('\n') }}</pre>{% endif %}{% endif %}
+  {% if last_report %}<p class="small"><b>Last report</b> {{ last_report.at | ist }} · email: {{ last_report.email }} · webhook: {{ last_report.webhook }}</p>{% endif %}
+</div>
+</div>
+
+<div class="grid g2">
+<div class="card">
+  <h2>Business rules <span class="muted small">· live</span></h2>
+  <form method="post" action="/admin/rules" class="grid" style="grid-template-columns:1fr 120px;gap:8px;align-items:center">
+    <label>Agent discount limit (%)</label><input name="max_agent_discount_pct" value="{{ rules.max_agent_discount_pct }}">
+    <label>Contact hours start (IST)</label><input name="contact_window_start_hour" value="{{ rules.contact_window_start_hour }}">
+    <label>Contact hours end (IST)</label><input name="contact_window_end_hour" value="{{ rules.contact_window_end_hour }}">
+    <label>Stop after N unanswered follow-ups</label><input name="max_unanswered_followups" value="{{ rules.max_unanswered_followups }}">
+    <div><button>Apply</button></div>
+  </form>
+  <p class="small muted">Enforced in code (discount tool, grounding check, contact policy), so a change applies to the very next message. Resets on restart.</p>
+</div>
+
+<div class="card">
+  <h2>Reset demo data</h2>
+  <p class="small muted">Wipes the database, then recreates the 7 demo customers, a dozen new leads and (optionally) 14 days of synthetic history for the dashboard.</p>
+  <form method="post" action="/admin/reset" class="row">
+    <input name="confirm" placeholder="type RESET" style="width:120px">
+    <label class="small"><input type="checkbox" name="history" value="1" checked> with synthetic history</label>
+    <button class="danger">Reset</button>
+  </form>
+</div>
+</div>
+
+<div class="card">
+  <h2>Product catalog <span class="muted small">· live{% if edited %}, edited{% endif %}</span></h2>
+  <form method="post" action="/admin/catalog">
+    <table><tr><th>ID</th><th>Name</th><th>Price (Rs)</th></tr>
+    {% for p in catalog.products %}<tr><td>{{ p.id }}</td><td><input name="name_{{ p.id }}" value="{{ p.name }}" style="width:100%"></td>
+      <td><input name="price_{{ p.id }}" value="{{ p.price_inr }}" style="width:130px"></td></tr>{% endfor %}
+    </table>
+    <div class="row" style="margin-top:8px"><button>Save prices and names</button></div>
+  </form>
+  <details style="margin-top:12px"><summary class="small">Advanced: edit the full catalog or knowledge base as JSON (add products, FAQs, playbooks)</summary>
+    <form method="post" action="/admin/catalog" style="margin-top:8px">
+      <label class="small">products.json</label>
+      <textarea name="raw_products" rows="10">{{ catalog | tojson(indent=1) }}</textarea>
+      <label class="small">knowledge.json</label>
+      <textarea name="raw_knowledge" rows="10">{{ knowledge | tojson(indent=1) }}</textarea>
+      <button style="margin-top:6px">Validate and save</button>
+    </form>
+  </details>
+  <form method="post" action="/admin/catalog/reset" style="margin-top:10px"><button class="ghost">Restore default catalog</button></form>
+  <p class="small muted">Changes are validated (positive whole-rupee prices, unique ids) and saved atomically; a bad edit is rejected and nothing changes. The grounding check uses the new prices at once, so an old price quoted from memory would be blocked.</p>
+</div>
+
+<div class="card small">
+  <h2>Documentation</h2>
+  <a href="/docs/solution">Solution overview</a> · <a href="/docs/architecture">Architecture</a> · <a href="/docs/economics">Unit economics</a> ·
+  <a href="/docs/limitations">Limitations</a> · <a href="/docs/demo">Demo script</a> · <a href="/evaluation">Evaluation</a> · <a href="/healthz">Health</a>
+</div>
+{% endblock %}

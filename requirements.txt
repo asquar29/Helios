@@ -1,17 +1,22 @@
 # Core
 pydantic>=2.6
+sqlalchemy>=2.0
 fastapi>=0.110
 uvicorn>=0.29
-sqlalchemy>=2.0
+python-multipart>=0.0.9       # CSV upload and forms
+jinja2>=3.1                   # dashboard and app pages
+markdown>=3.5                 # renders the docs pages in the app
 
 # AI
 anthropic>=0.40
 
-# Scheduling for autonomous follow-ups (Step 5)
-apscheduler>=3.10
+# Retrieval (hybrid search) and the lead-score benchmark
+scikit-learn>=1.4
+numpy>=1.26
 
-# Reporting dashboard (Step 6)
-jinja2>=3.1
+# Scheduling: follow-ups and the daily report
+apscheduler>=3.10,<4
 
 # Tests
 pytest>=8.0
+httpx>=0.27                   # FastAPI TestClient

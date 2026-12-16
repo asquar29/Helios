@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SunPeak Solar · Daily sales report · 16 Dec 2026</title>
+<style>
+  .viz-root {
+    color-scheme: light;
+    --surface-0: #f6f6f4; --surface-1: #ffffff; --border: #e3e3df;
+    --text-primary: #191919; --text-secondary: #666666;
+    --series-1: #257de0; --series-1-strong: #1a5fae;
+    --high: #c62828; --high-bg: #fdecec; --medium: #9a6700; --medium-bg: #fff4d6;
+    --info: #3a5a80; --info-bg: #eaf1fa; --good: #0b7a2a; --bad: #c62828;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) .viz-root {
+      color-scheme: dark;
+      --surface-0: #111111; --surface-1: #191919; --border: #2e2e2e;
+      --text-primary: #efefef; --text-secondary: #9c9c9c;
+      --series-1: #338ced; --series-1-strong: #79b3f5;
+      --high: #ff8a80; --high-bg: #3a1c1c; --medium: #f2c14e; --medium-bg: #3a2f12;
+      --info: #9cc3f0; --info-bg: #1b2a3d; --good: #5fd17a; --bad: #ff8a80;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  .viz-root { background: var(--surface-0); color: var(--text-primary); min-height: 100vh;
+              font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; padding: 28px 20px 60px; }
+  .wrap { max-width: 1120px; margin: 0 auto; }
+  h1 { font-size: 26px; margin: 0 0 4px; letter-spacing: -0.01em; }
+  h2 { font-size: 17px; margin: 0 0 12px; }
+  .muted { color: var(--text-secondary); }
+  .small { font-size: 13px; }
+  .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; margin-bottom: 18px; }
+  .grid { display: grid; gap: 18px; }
+  .g2 { grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+  .tile { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+  .tile .v { font-size: 26px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .tile .l { font-size: 13px; color: var(--text-secondary); }
+  .delta { font-size: 12px; color: var(--text-secondary); }
+  .delta.up { color: var(--good); } .delta.down { color: var(--bad); }
+  .summary { font-size: 16px; }
+  .ins { border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; border: 1px solid var(--border); }
+  .ins .t { font-weight: 650; }
+  .badge { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .04em; padding: 2px 8px;
+           border-radius: 999px; margin-right: 8px; vertical-align: 1px; }
+  .sev-high { background: var(--high-bg); } .sev-high .badge { background: var(--high); color: var(--surface-1); }
+  .sev-medium { background: var(--medium-bg); } .sev-medium .badge { background: var(--medium); color: var(--surface-1); }
+  .sev-info { background: var(--info-bg); } .sev-info .badge { background: var(--info); color: var(--surface-1); }
+  .act { margin-top: 4px; } .act b { font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--text-secondary); font-weight: 600; font-size: 12.5px; }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+  .chart .bar { fill: var(--series-1); } .chart .bar.today { fill: var(--series-1-strong); }
+  .chart .bar:hover { opacity: .8; }
+  .chart .lbl { fill: var(--text-primary); font-size: 13px; }
+  .chart .val, .chart .axis { fill: var(--text-secondary); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .chart .base { stroke: var(--border); stroke-width: 1; }
+  details summary { cursor: pointer; color: var(--text-secondary); font-size: 13px; margin-top: 8px; }
+  .pill { font-size: 12px; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--border); white-space: nowrap; }
+  .note { background: var(--info-bg); border-radius: 8px; padding: 8px 12px; font-size: 13px; margin: 10px 0 18px; }
+  .scroll { overflow-x: auto; }
+</style>
+</head>
+<body>
+<div class="viz-root"><div class="wrap">
+
+<h1>SunPeak Solar · Daily sales report</h1>
+<div class="muted">Wednesday 16 December 2026, 16:00 IST · last 24 hours, compared with an average day of the previous 7</div>
+<div class="note">Demo data: 300 synthetic leads with 14 days of simulated activity (synthetic_activity.py). No real customers.</div>
+
+<div class="card"><h2>Summary</h2><div class="summary">Last 24 hours: customers who wrote 16, site surveys booked 4, token payments 0 (an average day: 14.6, 4.3 and 1.9). Most important: 9 customers are waiting for a human. Assign an owner to each today. Target: every handover answered within 4 working hours.</div>
+  <div class="small muted" style="margin-top:6px">Written by: template</div></div>
+
+<div class="tiles" style="margin-bottom:18px">
+
+  
+  <div class="tile"><div class="l">New leads</div>
+    <div class="v">22</div>
+    <div class="delta down">
+      ▼ avg day 22.9</div></div>
+
+  
+  <div class="tile"><div class="l">Customers who wrote</div>
+    <div class="v">16</div>
+    <div class="delta up">
+      ▲ avg day 14.6</div></div>
+
+  
+  <div class="tile"><div class="l">Follow-ups sent</div>
+    <div class="v">44</div>
+    <div class="delta up">
+      ▲ avg day 43.3</div></div>
+
+  
+  <div class="tile"><div class="l">Newly qualified</div>
+    <div class="v">8</div>
+    <div class="delta down">
+      ▼ avg day 11.7</div></div>
+
+  
+  <div class="tile"><div class="l">Site surveys booked</div>
+    <div class="v">4</div>
+    <div class="delta ">
+      ● avg day 4.3</div></div>
+
+  
+  <div class="tile"><div class="l">Token payments</div>
+    <div class="v">0</div>
+    <div class="delta down">
+      ▼ avg day 1.9</div></div>
+
+  
+  <div class="tile"><div class="l">Handed to a human</div>
+    <div class="v">2</div>
+    <div class="delta down">
+      ▲ avg day 1.4</div></div>
+
+  
+  <div class="tile"><div class="l">Opt-outs</div>
+    <div class="v">0</div>
+    <div class="delta up">
+      ▼ avg day 0.7</div></div>
+
+  
+  <div class="tile"><div class="l">AI cost (USD)</div>
+    <div class="v">$1.68</div>
+    <div class="delta ">
+      ● avg day $1.64</div></div>
+
+</div>
+
+<div class="card"><h2>What needs attention</h2>
+
+  <div class="ins sev-high"><div class="t"><span class="badge">! HIGH</span>9 customers are waiting for a human</div>
+    <div class="small">Oldest has waited 11.0 days; 3 are high priority (complaints).</div>
+    <div class="act small"><b>Action:</b> Assign an owner to each today. Target: every handover answered within 4 working hours.</div></div>
+
+  <div class="ins sev-high"><div class="t"><span class="badge">! HIGH</span>AI failures in the last 24 hours</div>
+    <div class="small">5 of 26 replies (19.2%) fell back to the holding message, around 21:00, 21:08, 21:16 IST. Each conversation was queued to resume automatically.</div>
+    <div class="act small"><b>Action:</b> Check the provider status and error logs for that window; confirm the resumed chats were answered. If it repeats, add a fallback model.</div></div>
+
+  <div class="ins sev-medium"><div class="t"><span class="badge">▲ MEDIUM</span>Top objection: undecided, needs time (33%)</div>
+    <div class="small">24 of 73 objections in the last 7 days. It concentrates on SP-HYB5: 9 of 18 objections there.</div>
+    <div class="act small"><b>Action:</b> Offer the free, no-obligation survey earlier in the chat, and let the customer pick the callback time.</div></div>
+
+  <div class="ins sev-medium"><div class="t"><span class="badge">▲ MEDIUM</span>Asked for a discount concentrates on SP-8K</div>
+    <div class="small">10 of 19 objections from SP-8K leads (53%), against 27% across all products.</div>
+    <div class="act small"><b>Action:</b> Agree a manager-approved alternative to price cuts (for example, first-year AMC free) so the agent can offer it without escalating.</div></div>
+
+  <div class="ins sev-medium"><div class="t"><span class="badge">▲ MEDIUM</span>Comparing a competitor concentrates on SP-5K</div>
+    <div class="small">5 of 14 objections from SP-5K leads (36%), against 21% across all products.</div>
+    <div class="act small"><b>Action:</b> Add a like-for-like comparison for SP-5K to the knowledge base (panel and inverter warranty, what the price includes, AMC), and have sales check competitor pricing for SP-5K.</div></div>
+
+  <div class="ins sev-medium"><div class="t"><span class="badge">▲ MEDIUM</span>Biggest funnel leak: Quote sent to Converted</div>
+    <div class="small">Only 30.2% move on (13 of 43).</div>
+    <div class="act small"><b>Action:</b> Call every customer 2 days after the quote; prepare EMI options before the call.</div></div>
+
+  <div class="ins sev-medium"><div class="t"><span class="badge">▲ MEDIUM</span>WhatsApp follow-ups get 4x the replies of Email</div>
+    <div class="small">Reply within 72h: WhatsApp 41.8% (208 sent), Email 11.1% (36 sent).</div>
+    <div class="act small"><b>Action:</b> Ask Email-only leads for WhatsApp consent in the next message; keep WhatsApp as the default.</div></div>
+
+  <div class="ins sev-medium"><div class="t"><span class="badge">▲ MEDIUM</span>13 quotes have had no reply for 5+ days</div>
+    <div class="small">Leads at quote stage are the closest to paying the token.</div>
+    <div class="act small"><b>Action:</b> A senior salesperson should call each of them this week.</div></div>
+
+  <div class="ins sev-info"><div class="t"><span class="badge">i INFO</span>Guardrail blocked 7 replies with unverified figures</div>
+    <div class="small">3.7% of 187 replies in 7 days. 1 could not be fixed and went to a human.</div>
+    <div class="act small"><b>Action:</b> Review these in the evaluation set and add any missing facts to the knowledge base.</div></div>
+
+  <div class="ins sev-info"><div class="t"><span class="badge">i INFO</span>Hybrid (battery) demand is high in Lucknow, Guwahati, Imphal</div>
+    <div class="small">Lucknow: 10 of 24 interested leads; Guwahati: 11 of 18 interested leads; Imphal: 10 of 16 interested leads, against 26% overall.</div>
+    <div class="act small"><b>Action:</b> Check battery stock and installer capacity in Lucknow, Guwahati, Imphal; open with backup, not savings.</div></div>
+
+</div>
+
+
+<div class="card"><h2>Follow-up recommendations for the team</h2>
+<div class="scroll"><table><tr><th>Priority</th><th>Lead</th><th>Action</th><th>Why</th></tr>
+<tr><td><span class="pill">high</span></td><td>Amit Verma<div class="small muted">L-syn-244</div></td><td>Assign a person and call today</td><td class="small">handed over 11.0 days ago, no human reply yet (complaint, sentiment -0.8)</td></tr><tr><td><span class="pill">high</span></td><td>Pooja Khan<div class="small muted">L-syn-170</div></td><td>Assign a person and call today</td><td class="small">handed over 8.2 days ago, no human reply yet (complaint, sentiment -0.8)</td></tr><tr><td><span class="pill">high</span></td><td>Pooja Choudhury<div class="small muted">L-syn-198</div></td><td>Assign a person and call today</td><td class="small">handed over 5.1 days ago, no human reply yet (complaint, sentiment -0.8)</td></tr><tr><td><span class="pill">high</span></td><td>Lakshmi Singh<div class="small muted">L-syn-124</div></td><td>Assign a person and call today</td><td class="small">handed over 8.8 days ago, no human reply yet (customer insists on 15% off)</td></tr><tr><td><span class="pill">high</span></td><td>Deepak Joshi<div class="small muted">L-syn-243</div></td><td>Assign a person and call today</td><td class="small">handed over 4.2 days ago, no human reply yet (customer insists on 15% off)</td></tr><tr><td><span class="pill">high</span></td><td>Imran Singh<div class="small muted">L-syn-005</div></td><td>Assign a person and call today</td><td class="small">handed over 4.0 days ago, no human reply yet (customer insists on 15% off)</td></tr><tr><td><span class="pill">high</span></td><td>Sanjay Das<div class="small muted">L-syn-106</div></td><td>Assign a person and call today</td><td class="small">handed over 26.2h ago, no human reply yet (customer insists on 15% off)</td></tr><tr><td><span class="pill">normal</span></td><td>Neha Das<div class="small muted">L-syn-043</div></td><td>Assign a person and call today</td><td class="small">handed over 22.3h ago, no human reply yet (customer insists on 15% off)</td></tr><tr><td><span class="pill">normal</span></td><td>Imran Nair<div class="small muted">L-syn-213</div></td><td>Assign a person and call today</td><td class="small">handed over 18h ago, no human reply yet (customer insists on 15% off)</td></tr><tr><td><span class="pill">medium</span></td><td>Ritu Singh<div class="small muted">L-syn-299</div></td><td>Sales call about the quote</td><td class="small">quote sent, 8 days without a reply (score 0.75)</td></tr><tr><td><span class="pill">medium</span></td><td>Sanjay Choudhury<div class="small muted">L-syn-295</div></td><td>Personal call: hot lead going cold</td><td class="small">score 0.6, quiet for 5 days, nothing planned</td></tr><tr><td><span class="pill">medium</span></td><td>Tomba Meitei<div class="small muted">L-syn-285</div></td><td>Personal call: hot lead going cold</td><td class="small">score 0.6, quiet for 10 days, nothing planned</td></tr>
+</table></div>
+<div class="small muted" style="margin-top:8px">Automatic follow-ups are handled by the engine: 43 due in the next 24 hours, 107 planned in total.</div>
+</div>
+
+
+<div class="grid g2">
+  <div class="card"><h2>Sales funnel <span class="muted small">· all leads, furthest step reached</span></h2>
+    <svg class="chart" viewBox="0 0 520 182" width="100%" role="img" aria-label="bar chart"><g><title>Leads: 305</title><text x="162" y="17.0" text-anchor="end" class="lbl">Leads</text><rect x="170" y="5" width="290.0" height="16" rx="4" class="bar"/><text x="466.0" y="17.0" class="val">305</text></g><g><title>Contacted: 273</title><text x="162" y="43.0" text-anchor="end" class="lbl">Contacted</text><rect x="170" y="31" width="259.6" height="16" rx="4" class="bar"/><text x="435.6" y="43.0" class="val">273</text></g><g><title>Replied: 180</title><text x="162" y="69.0" text-anchor="end" class="lbl">Replied</text><rect x="170" y="57" width="171.1" height="16" rx="4" class="bar"/><text x="347.1" y="69.0" class="val">180</text></g><g><title>Qualified: 151</title><text x="162" y="95.0" text-anchor="end" class="lbl">Qualified</text><rect x="170" y="83" width="143.6" height="16" rx="4" class="bar"/><text x="319.6" y="95.0" class="val">151</text></g><g><title>Survey booked: 67</title><text x="162" y="121.0" text-anchor="end" class="lbl">Survey booked</text><rect x="170" y="109" width="63.7" height="16" rx="4" class="bar"/><text x="239.7" y="121.0" class="val">67</text></g><g><title>Quote sent: 43</title><text x="162" y="147.0" text-anchor="end" class="lbl">Quote sent</text><rect x="170" y="135" width="40.9" height="16" rx="4" class="bar"/><text x="216.9" y="147.0" class="val">43</text></g><g><title>Converted: 13</title><text x="162" y="173.0" text-anchor="end" class="lbl">Converted</text><rect x="170" y="161" width="12.4" height="16" rx="4" class="bar"/><text x="188.4" y="173.0" class="val">13</text></g></svg>
+    <details><summary>Table</summary><table><tr><th>Step</th><th class="n">Leads</th><th class="n">From previous</th></tr>
+    <tr><td>Leads</td><td class="n">305</td><td class="n">–</td></tr><tr><td>Contacted</td><td class="n">273</td><td class="n">89.5%</td></tr><tr><td>Replied</td><td class="n">180</td><td class="n">65.9%</td></tr><tr><td>Qualified</td><td class="n">151</td><td class="n">83.9%</td></tr><tr><td>Survey booked</td><td class="n">67</td><td class="n">44.4%</td></tr><tr><td>Quote sent</td><td class="n">43</td><td class="n">64.2%</td></tr><tr><td>Converted</td><td class="n">13</td><td class="n">30.2%</td></tr></table></details>
+  </div>
+  <div class="card"><h2>Customers who wrote <span class="muted small">· per day, 14 days</span></h2>
+    <svg class="chart" viewBox="0 0 520 120" width="100%" role="img" aria-label="conversations per day"><g><title>03 Dec: 7</title><rect x="0.0" y="57.4" width="35.3" height="44.6" rx="3" class="bar"/></g><text x="0.0" y="116" text-anchor="start" class="axis">03 Dec</text><g><title>04 Dec: 16</title><rect x="37.3" y="0.0" width="35.3" height="102.0" rx="3" class="bar"/></g><g><title>05 Dec: 8</title><rect x="74.6" y="51.0" width="35.3" height="51.0" rx="3" class="bar"/></g><g><title>06 Dec: 16</title><rect x="111.9" y="0.0" width="35.3" height="102.0" rx="3" class="bar"/></g><g><title>07 Dec: 12</title><rect x="149.1" y="25.5" width="35.3" height="76.5" rx="3" class="bar"/></g><g><title>08 Dec: 13</title><rect x="186.4" y="19.1" width="35.3" height="82.9" rx="3" class="bar"/></g><g><title>09 Dec: 15</title><rect x="223.7" y="6.4" width="35.3" height="95.6" rx="3" class="bar"/></g><g><title>10 Dec: 14</title><rect x="261.0" y="12.8" width="35.3" height="89.2" rx="3" class="bar"/></g><text x="278.6" y="116" text-anchor="middle" class="axis">10 Dec</text><g><title>11 Dec: 14</title><rect x="298.3" y="12.8" width="35.3" height="89.2" rx="3" class="bar"/></g><g><title>12 Dec: 15</title><rect x="335.6" y="6.4" width="35.3" height="95.6" rx="3" class="bar"/></g><g><title>13 Dec: 16</title><rect x="372.9" y="0.0" width="35.3" height="102.0" rx="3" class="bar"/></g><g><title>14 Dec: 15</title><rect x="410.1" y="6.4" width="35.3" height="95.6" rx="3" class="bar"/></g><g><title>15 Dec: 13</title><rect x="447.4" y="19.1" width="35.3" height="82.9" rx="3" class="bar"/></g><g><title>16 Dec: 16</title><rect x="484.7" y="0.0" width="35.3" height="102.0" rx="3" class="bar today"/></g><text x="520.0" y="116" text-anchor="end" class="axis">16 Dec</text><line x1="0" x2="520" y1="102" y2="102" class="base"/></svg>
+    <h2 style="margin-top:16px">New leads <span class="muted small">· per day</span></h2>
+    <svg class="chart" viewBox="0 0 520 120" width="100%" role="img" aria-label="new per day"><g><title>03 Dec: 16</title><rect x="0.0" y="45.7" width="35.3" height="56.3" rx="3" class="bar"/></g><text x="0.0" y="116" text-anchor="start" class="axis">03 Dec</text><g><title>04 Dec: 19</title><rect x="37.3" y="35.2" width="35.3" height="66.8" rx="3" class="bar"/></g><g><title>05 Dec: 24</title><rect x="74.6" y="17.6" width="35.3" height="84.4" rx="3" class="bar"/></g><g><title>06 Dec: 16</title><rect x="111.9" y="45.7" width="35.3" height="56.3" rx="3" class="bar"/></g><g><title>07 Dec: 20</title><rect x="149.1" y="31.7" width="35.3" height="70.3" rx="3" class="bar"/></g><g><title>08 Dec: 28</title><rect x="186.4" y="3.5" width="35.3" height="98.5" rx="3" class="bar"/></g><g><title>09 Dec: 28</title><rect x="223.7" y="3.5" width="35.3" height="98.5" rx="3" class="bar"/></g><g><title>10 Dec: 29</title><rect x="261.0" y="0.0" width="35.3" height="102.0" rx="3" class="bar"/></g><text x="278.6" y="116" text-anchor="middle" class="axis">10 Dec</text><g><title>11 Dec: 25</title><rect x="298.3" y="14.1" width="35.3" height="87.9" rx="3" class="bar"/></g><g><title>12 Dec: 19</title><rect x="335.6" y="35.2" width="35.3" height="66.8" rx="3" class="bar"/></g><g><title>13 Dec: 17</title><rect x="372.9" y="42.2" width="35.3" height="59.8" rx="3" class="bar"/></g><g><title>14 Dec: 18</title><rect x="410.1" y="38.7" width="35.3" height="63.3" rx="3" class="bar"/></g><g><title>15 Dec: 24</title><rect x="447.4" y="17.6" width="35.3" height="84.4" rx="3" class="bar"/></g><g><title>16 Dec: 22</title><rect x="484.7" y="24.6" width="35.3" height="77.4" rx="3" class="bar today"/></g><text x="520.0" y="116" text-anchor="end" class="axis">16 Dec</text><line x1="0" x2="520" y1="102" y2="102" class="base"/></svg>
+    <details><summary>Table</summary><table><tr><th>Day</th><th class="n">New</th><th class="n">Wrote</th><th class="n">Surveys</th><th class="n">Tokens</th></tr>
+    <tr><td>03 Dec</td><td class="n">16</td><td class="n">7</td><td class="n">3</td><td class="n">0</td></tr><tr><td>04 Dec</td><td class="n">19</td><td class="n">16</td><td class="n">8</td><td class="n">0</td></tr><tr><td>05 Dec</td><td class="n">24</td><td class="n">8</td><td class="n">4</td><td class="n">0</td></tr><tr><td>06 Dec</td><td class="n">16</td><td class="n">16</td><td class="n">6</td><td class="n">0</td></tr><tr><td>07 Dec</td><td class="n">20</td><td class="n">12</td><td class="n">6</td><td class="n">0</td></tr><tr><td>08 Dec</td><td class="n">28</td><td class="n">13</td><td class="n">6</td><td class="n">0</td></tr><tr><td>09 Dec</td><td class="n">28</td><td class="n">15</td><td class="n">4</td><td class="n">2</td></tr><tr><td>10 Dec</td><td class="n">29</td><td class="n">14</td><td class="n">5</td><td class="n">1</td></tr><tr><td>11 Dec</td><td class="n">25</td><td class="n">14</td><td class="n">4</td><td class="n">3</td></tr><tr><td>12 Dec</td><td class="n">19</td><td class="n">15</td><td class="n">5</td><td class="n">2</td></tr><tr><td>13 Dec</td><td class="n">17</td><td class="n">16</td><td class="n">5</td><td class="n">4</td></tr><tr><td>14 Dec</td><td class="n">18</td><td class="n">15</td><td class="n">3</td><td class="n">0</td></tr><tr><td>15 Dec</td><td class="n">24</td><td class="n">13</td><td class="n">4</td><td class="n">1</td></tr><tr><td>16 Dec</td><td class="n">22</td><td class="n">16</td><td class="n">4</td><td class="n">0</td></tr></table></details>
+  </div>
+</div>
+
+<div class="grid g2">
+  <div class="card"><h2>Objections <span class="muted small">· last 7 days</span></h2><svg class="chart" viewBox="0 0 520 104" width="100%" role="img" aria-label="bar chart"><g><title>Undecided, needs time: 24</title><text x="162" y="17.0" text-anchor="end" class="lbl">Undecided, needs time</text><rect x="170" y="5" width="290.0" height="16" rx="4" class="bar"/><text x="466.0" y="17.0" class="val">24</text></g><g><title>Asked for a discount: 20</title><text x="162" y="43.0" text-anchor="end" class="lbl">Asked for a discount</text><rect x="170" y="31" width="241.7" height="16" rx="4" class="bar"/><text x="417.7" y="43.0" class="val">20</text></g><g><title>Comparing a competitor: 15</title><text x="162" y="69.0" text-anchor="end" class="lbl">Comparing a competitor</text><rect x="170" y="57" width="181.2" height="16" rx="4" class="bar"/><text x="357.2" y="69.0" class="val">15</text></g><g><title>Price / value doubt: 14</title><text x="162" y="95.0" text-anchor="end" class="lbl">Price / value doubt</text><rect x="170" y="83" width="169.2" height="16" rx="4" class="bar"/><text x="345.2" y="95.0" class="val">14</text></g></svg>
+    <details><summary>By product of interest</summary><table><tr><th>Product</th><th>Objections</th></tr>
+    <tr><td>SP-HYB5</td><td class="small">undecided: 9, comparing competitor: 4, discount request: 3, objection: 2</td></tr><tr><td>SP-8K</td><td class="small">discount request: 10, objection: 2, comparing competitor: 3, undecided: 4</td></tr><tr><td>SP-3K</td><td class="small">undecided: 6, objection: 7, discount request: 6, comparing competitor: 3</td></tr><tr><td>SP-5K</td><td class="small">discount request: 1, comparing competitor: 5, undecided: 5, objection: 3</td></tr></table></details>
+  </div>
+  <div class="card"><h2>What customers wrote about <span class="muted small">· intent, last 7 days</span></h2><svg class="chart" viewBox="0 0 520 208" width="100%" role="img" aria-label="bar chart"><g><title>product question: 52</title><text x="162" y="17.0" text-anchor="end" class="lbl">product question</text><rect x="170" y="5" width="290.0" height="16" rx="4" class="bar"/><text x="466.0" y="17.0" class="val">52</text></g><g><title>price question: 44</title><text x="162" y="43.0" text-anchor="end" class="lbl">price question</text><rect x="170" y="31" width="245.4" height="16" rx="4" class="bar"/><text x="421.4" y="43.0" class="val">44</text></g><g><title>undecided: 24</title><text x="162" y="69.0" text-anchor="end" class="lbl">undecided</text><rect x="170" y="57" width="133.8" height="16" rx="4" class="bar"/><text x="309.8" y="69.0" class="val">24</text></g><g><title>discount request: 20</title><text x="162" y="95.0" text-anchor="end" class="lbl">discount request</text><rect x="170" y="83" width="111.5" height="16" rx="4" class="bar"/><text x="287.5" y="95.0" class="val">20</text></g><g><title>comparing competitor: 15</title><text x="162" y="121.0" text-anchor="end" class="lbl">comparing competitor</text><rect x="170" y="109" width="83.7" height="16" rx="4" class="bar"/><text x="259.7" y="121.0" class="val">15</text></g><g><title>objection: 14</title><text x="162" y="147.0" text-anchor="end" class="lbl">objection</text><rect x="170" y="135" width="78.1" height="16" rx="4" class="bar"/><text x="254.1" y="147.0" class="val">14</text></g><g><title>ready to buy: 8</title><text x="162" y="173.0" text-anchor="end" class="lbl">ready to buy</text><rect x="170" y="161" width="44.6" height="16" rx="4" class="bar"/><text x="220.6" y="173.0" class="val">8</text></g><g><title>not interested: 4</title><text x="162" y="199.0" text-anchor="end" class="lbl">not interested</text><rect x="170" y="187" width="22.3" height="16" rx="4" class="bar"/><text x="198.3" y="199.0" class="val">4</text></g></svg></div>
+</div>
+
+<div class="grid g2">
+  <div class="card"><h2>Product demand <span class="muted small">· leads interested</span></h2><svg class="chart" viewBox="0 0 520 104" width="100%" role="img" aria-label="bar chart"><g><title>SP-3K: 58</title><text x="162" y="17.0" text-anchor="end" class="lbl">SP-3K</text><rect x="170" y="5" width="290.0" height="16" rx="4" class="bar"/><text x="466.0" y="17.0" class="val">58</text></g><g><title>SP-HYB5: 46</title><text x="162" y="43.0" text-anchor="end" class="lbl">SP-HYB5</text><rect x="170" y="31" width="230.0" height="16" rx="4" class="bar"/><text x="406.0" y="43.0" class="val">46</text></g><g><title>SP-8K: 39</title><text x="162" y="69.0" text-anchor="end" class="lbl">SP-8K</text><rect x="170" y="57" width="195.0" height="16" rx="4" class="bar"/><text x="371.0" y="69.0" class="val">39</text></g><g><title>SP-5K: 32</title><text x="162" y="95.0" text-anchor="end" class="lbl">SP-5K</text><rect x="170" y="83" width="160.0" height="16" rx="4" class="bar"/><text x="336.0" y="95.0" class="val">32</text></g></svg>
+    <div class="scroll"><table style="margin-top:10px"><tr><th>Product</th><th class="n">Interested</th><th class="n">Surveys</th><th class="n">Converted</th><th class="n">Discount asks 7d</th><th class="n">Competitor obj. 7d</th></tr>
+    <tr><td>SP-3K<div class="small muted">3 kW On-Grid Home System</div></td><td class="n">58</td><td class="n">22</td><td class="n">3</td><td class="n">6</td><td class="n">3</td></tr><tr><td>SP-HYB5<div class="small muted">5 kW Hybrid System with Battery</div></td><td class="n">46</td><td class="n">17</td><td class="n">3</td><td class="n">3</td><td class="n">4</td></tr><tr><td>SP-8K<div class="small muted">8 kW On-Grid Home System</div></td><td class="n">39</td><td class="n">16</td><td class="n">4</td><td class="n">10</td><td class="n">3</td></tr><tr><td>SP-5K<div class="small muted">5 kW On-Grid Home System</div></td><td class="n">32</td><td class="n">12</td><td class="n">3</td><td class="n">1</td><td class="n">5</td></tr></table></div>
+    <details><summary>By city</summary><table><tr><th>City</th><th>Interest</th></tr>
+    <tr><td>Jaipur</td><td class="small">SP-HYB5 3 · SP-5K 5 · SP-3K 10 · SP-8K 8</td></tr><tr><td>Lucknow</td><td class="small">SP-HYB5 10 · SP-3K 6 · SP-5K 4 · SP-8K 4</td></tr><tr><td>Indore</td><td class="small">SP-8K 8 · SP-HYB5 3 · SP-3K 9 · SP-5K 2</td></tr><tr><td>Kolkata</td><td class="small">SP-3K 7 · SP-8K 7 · SP-HYB5 2 · SP-5K 3</td></tr><tr><td>Chennai</td><td class="small">SP-HYB5 4 · SP-8K 5 · SP-5K 4 · SP-3K 6</td></tr><tr><td>Guwahati</td><td class="small">SP-HYB5 11 · SP-3K 2 · SP-5K 4 · SP-8K 1</td></tr><tr><td>Bengaluru</td><td class="small">SP-8K 2 · SP-3K 10 · SP-5K 4 · SP-HYB5 1</td></tr><tr><td>Imphal</td><td class="small">SP-3K 3 · SP-5K 2 · SP-HYB5 10 · SP-8K 1</td></tr><tr><td>Pune</td><td class="small">SP-8K 3 · SP-5K 4 · SP-3K 5 · SP-HYB5 2</td></tr></table></details>
+  </div>
+  <div class="card"><h2>Lost sales <span class="muted small">· reasons, last 7 days</span></h2><svg class="chart" viewBox="0 0 520 104" width="100%" role="img" aria-label="bar chart"><g><title>Not eligible: 7</title><text x="162" y="17.0" text-anchor="end" class="lbl">Not eligible</text><rect x="170" y="5" width="290.0" height="16" rx="4" class="bar"/><text x="466.0" y="17.0" class="val">7</text></g><g><title>Price: 7</title><text x="162" y="43.0" text-anchor="end" class="lbl">Price</text><rect x="170" y="31" width="290.0" height="16" rx="4" class="bar"/><text x="466.0" y="43.0" class="val">7</text></g><g><title>Other: 2</title><text x="162" y="69.0" text-anchor="end" class="lbl">Other</text><rect x="170" y="57" width="82.9" height="16" rx="4" class="bar"/><text x="258.9" y="69.0" class="val">2</text></g><g><title>Chose a competitor: 1</title><text x="162" y="95.0" text-anchor="end" class="lbl">Chose a competitor</text><rect x="170" y="83" width="41.4" height="16" rx="4" class="bar"/><text x="217.4" y="95.0" class="val">1</text></g></svg>
+    <div class="small muted" style="margin-top:8px">Opted out in the last 7 days: 4. Leads without any consent (we only reply if they write): 31.</div>
+  </div>
+</div>
+
+<div class="grid g2">
+  <div class="card"><h2>Follow-ups <span class="muted small">· reply within 72h, by channel, last 7 days</span></h2><svg class="chart" viewBox="0 0 520 78" width="100%" role="img" aria-label="bar chart"><g><title>WhatsApp: 41.8%</title><text x="162" y="17.0" text-anchor="end" class="lbl">WhatsApp</text><rect x="170" y="5" width="290.0" height="16" rx="4" class="bar"/><text x="466.0" y="17.0" class="val">41.8%</text></g><g><title>SMS: 20.6%</title><text x="162" y="43.0" text-anchor="end" class="lbl">SMS</text><rect x="170" y="31" width="142.9" height="16" rx="4" class="bar"/><text x="318.9" y="43.0" class="val">20.6%</text></g><g><title>Email: 11.1%</title><text x="162" y="69.0" text-anchor="end" class="lbl">Email</text><rect x="170" y="57" width="77.0" height="16" rx="4" class="bar"/><text x="253.0" y="69.0" class="val">11.1%</text></g></svg>
+    <table style="margin-top:10px"><tr><th>Channel</th><th class="n">Sent</th><th class="n">Replied</th><th class="n">Rate</th></tr>
+    <tr><td>WhatsApp</td><td class="n">208</td><td class="n">87</td><td class="n">41.8%</td></tr><tr><td>SMS</td><td class="n">63</td><td class="n">13</td><td class="n">20.6%</td></tr><tr><td>Email</td><td class="n">36</td><td class="n">4</td><td class="n">11.1%</td></tr></table>
+    <div class="small muted" style="margin-top:8px">Stopped as cold: 0 · handed to a human by the engine: 0</div>
+  </div>
+  <div class="card"><h2>AI performance and cost <span class="muted small">· last 7 days</span></h2>
+    <div class="tiles">
+      <div class="tile"><div class="l">Replies</div><div class="v">187</div><div class="delta">+ 307 outbound</div></div>
+      <div class="tile"><div class="l">Latency p50 / p95</div><div class="v">3.6s</div><div class="delta">p95 5.9s</div></div>
+      <div class="tile"><div class="l">Cost per conversation</div><div class="v">$0.12</div><div class="delta">$11.51 total</div></div>
+      <div class="tile"><div class="l">Cost per token payment</div><div class="v">$1.05</div><div class="delta">token = Rs 10,000</div></div>
+      <div class="tile"><div class="l">Failures recovered</div><div class="v">5</div><div class="delta">2.7% of replies</div></div>
+      <div class="tile"><div class="l">Hallucinations caught</div><div class="v">7</div><div class="delta">1 went to a human</div></div>
+    </div>
+    <div class="small muted" style="margin-top:8px">Costs use the per-token prices in config.py (placeholders until updated).</div>
+  </div>
+</div>
+
+
+<div class="card"><h2>Waiting for a human</h2><table><tr><th>Lead</th><th>City</th><th>Reason</th><th class="n">Waiting</th></tr>
+<tr><td>Amit Verma<div class="small muted">L-syn-244</div></td><td>Lucknow</td><td class="small"><span class="pill">high</span> complaint, sentiment -0.8</td><td class="n">11.0 days</td></tr><tr><td>Pooja Khan<div class="small muted">L-syn-170</div></td><td>Jaipur</td><td class="small"><span class="pill">high</span> complaint, sentiment -0.8</td><td class="n">8.2 days</td></tr><tr><td>Pooja Choudhury<div class="small muted">L-syn-198</div></td><td>Chennai</td><td class="small"><span class="pill">high</span> complaint, sentiment -0.8</td><td class="n">5.1 days</td></tr><tr><td>Lakshmi Singh<div class="small muted">L-syn-124</div></td><td>Pune</td><td class="small"><span class="pill">normal</span> customer insists on 15% off</td><td class="n">8.8 days</td></tr><tr><td>Deepak Joshi<div class="small muted">L-syn-243</div></td><td>Lucknow</td><td class="small"><span class="pill">normal</span> customer insists on 15% off</td><td class="n">4.2 days</td></tr><tr><td>Imran Singh<div class="small muted">L-syn-005</div></td><td>Indore</td><td class="small"><span class="pill">normal</span> customer insists on 15% off</td><td class="n">4.0 days</td></tr><tr><td>Sanjay Das<div class="small muted">L-syn-106</div></td><td>Lucknow</td><td class="small"><span class="pill">normal</span> customer insists on 15% off</td><td class="n">26.2h</td></tr><tr><td>Neha Das<div class="small muted">L-syn-043</div></td><td>Chennai</td><td class="small"><span class="pill">normal</span> customer insists on 15% off</td><td class="n">22.3h</td></tr><tr><td>Imran Nair<div class="small muted">L-syn-213</div></td><td>Kolkata</td><td class="small"><span class="pill">normal</span> customer insists on 15% off</td><td class="n">18h</td></tr></table></div>
+
+
+<div class="card"><h2>Lead summaries <span class="muted small">· active in the last 7 days, warmest first</span></h2>
+<div class="scroll"><table><tr><th>Lead</th><th>Stage</th><th class="n">Score</th><th>Product</th><th>Objections</th><th>Last disposition</th><th>Next</th></tr>
+<tr><td>Asha Sharma<div class="small muted">Chennai · 12 Dec 13:53</div></td><td><span class="pill">quote sent</span></td><td class="n">1.0</td><td style="white-space:nowrap">SP-8K</td><td class="small">-</td><td class="small">Asha Sharma: quote sent for SP-8K.</td><td class="small">follow up on the quote</td></tr><tr><td>Manoj Singh<div class="small muted">Kolkata · 16 Dec 15:03</div></td><td><span class="pill">survey booked</span></td><td class="n">1.0</td><td style="white-space:nowrap">SP-HYB5</td><td class="small">-</td><td class="small">Manoj Singh: survey booked.</td><td class="small">site survey visit</td></tr><tr><td>Asha Iyer<div class="small muted">Jaipur · 12 Dec 02:33</div></td><td><span class="pill">survey booked</span></td><td class="n">1.0</td><td style="white-space:nowrap">SP-3K</td><td class="small">-</td><td class="small">Asha Iyer: survey booked.</td><td class="small">site survey visit</td></tr><tr><td>Pooja Joshi<div class="small muted">Bengaluru · 13 Dec 16:03</div></td><td><span class="pill">survey booked</span></td><td class="n">1.0</td><td style="white-space:nowrap">SP-3K</td><td class="small">-</td><td class="small">Pooja Joshi: survey booked.</td><td class="small">site survey visit</td></tr><tr><td>Kavita Devi<div class="small muted">Imphal · 14 Dec 12:14</div></td><td><span class="pill">survey booked</span></td><td class="n">1.0</td><td style="white-space:nowrap">SP-HYB5</td><td class="small">-</td><td class="small">Kavita Devi: survey booked.</td><td class="small">site survey visit</td></tr><tr><td>Deepak Joshi<div class="small muted">Chennai · 12 Dec 10:48</div></td><td><span class="pill">quote sent</span></td><td class="n">1.0</td><td style="white-space:nowrap">SP-8K</td><td class="small">-</td><td class="small">Deepak Joshi: quote sent for SP-8K.</td><td class="small">follow up on the quote</td></tr><tr><td>Ritu Das<div class="small muted">Kolkata · 11 Dec 10:48</div></td><td><span class="pill">quote sent</span></td><td class="n">0.85</td><td style="white-space:nowrap">SP-8K</td><td class="small">Asked for a discount</td><td class="small">Ritu Das: quote sent for SP-8K.</td><td class="small">follow up on the quote</td></tr><tr><td>Imran Reddy<div class="small muted">Imphal · 15 Dec 22:59</div></td><td><span class="pill">survey booked</span></td><td class="n">0.85</td><td style="white-space:nowrap">SP-HYB5</td><td class="small">Asked for a discount</td><td class="small">Imran Reddy: survey booked.</td><td class="small">site survey visit</td></tr><tr><td>Amit Sharma<div class="small muted">Jaipur · 15 Dec 19:33</div></td><td><span class="pill">survey booked</span></td><td class="n">0.85</td><td style="white-space:nowrap">SP-8K</td><td class="small">Undecided, needs time</td><td class="small">Amit Sharma: survey booked.</td><td class="small">site survey visit</td></tr><tr><td>Rahul Gupta<div class="small muted">Chennai · 12 Dec 12:03</div></td><td><span class="pill">quote sent</span></td><td class="n">0.8</td><td style="white-space:nowrap">SP-HYB5</td><td class="small">Undecided, needs time</td><td class="small">Rahul Gupta: quote sent for SP-HYB5.</td><td class="small">follow up on the quote</td></tr><tr><td>Sunita Reddy<div class="small muted">Chennai · 13 Dec 16:36</div></td><td><span class="pill">survey booked</span></td><td class="n">0.8</td><td style="white-space:nowrap">SP-8K</td><td class="small">Comparing a competitor</td><td class="small">Sunita Reddy: survey booked.</td><td class="small">site survey visit</td></tr><tr><td>Manoj Sharma<div class="small muted">Pune · 11 Dec 11:32</div></td><td><span class="pill">survey booked</span></td><td class="n">0.8</td><td style="white-space:nowrap">SP-5K</td><td class="small">Comparing a competitor</td><td class="small">Manoj Sharma: survey booked.</td><td class="small">site survey visit</td></tr><tr><td>Deepak Meitei<div class="small muted">Kolkata · 12 Dec 19:57</div></td><td><span class="pill">quote sent</span></td><td class="n">0.8</td><td style="white-space:nowrap">SP-8K</td><td class="small">Undecided, needs time</td><td class="small">Deepak Meitei: quote sent for SP-8K.</td><td class="small">follow up on the quote</td></tr><tr><td>Deepak Reddy<div class="small muted">Chennai · 16 Dec 06:55</div></td><td><span class="pill">survey booked</span></td><td class="n">0.8</td><td style="white-space:nowrap">SP-8K</td><td class="small">Comparing a competitor</td><td class="small">Deepak Reddy: survey booked.</td><td class="small">site survey visit</td></tr><tr><td>Lakshmi Nair<div class="small muted">Jaipur · 13 Dec 11:04</div></td><td><span class="pill">quote sent</span></td><td class="n">0.8</td><td style="white-space:nowrap">SP-5K</td><td class="small">Undecided, needs time</td><td class="small">Lakshmi Nair: quote sent for SP-5K.</td><td class="small">follow up on the quote</td></tr><tr><td>Bijoy Patel<div class="small muted">Lucknow · 09 Dec 17:51</div></td><td><span class="pill">quote sent</span></td><td class="n">0.8</td><td style="white-space:nowrap">SP-HYB5</td><td class="small">Undecided, needs time</td><td class="small">Bijoy Patel: quote sent for SP-HYB5.</td><td class="small">follow up on the quote</td></tr><tr><td>Ravi Patel<div class="small muted">Pune · 14 Dec 20:01</div></td><td><span class="pill">survey booked</span></td><td class="n">0.8</td><td style="white-space:nowrap">SP-HYB5</td><td class="small">Undecided, needs time</td><td class="small">Ravi Patel: survey booked.</td><td class="small">site survey visit</td></tr><tr><td>Deepak Khan<div class="small muted">Pune · 12 Dec 08:16</div></td><td><span class="pill">escalated</span></td><td class="n">0.75</td><td style="white-space:nowrap">SP-8K</td><td class="small">Asked for a discount</td><td class="small">Deepak Khan (qualified): discount request. Outcome: discount above authority.</td><td class="small">-</td></tr><tr><td>Deepak Joshi<div class="small muted">Lucknow · 12 Dec 11:41</div></td><td><span class="pill">escalated</span></td><td class="n">0.75</td><td style="white-space:nowrap">SP-HYB5</td><td class="small">Asked for a discount</td><td class="small">Deepak Joshi (qualified): discount request. Outcome: discount above authority.</td><td class="small">waiting for a human</td></tr><tr><td>Tomba Devi<div class="small muted">Lucknow · 15 Dec 01:42</div></td><td><span class="pill">survey booked</span></td><td class="n">0.75</td><td style="white-space:nowrap">SP-5K</td><td class="small">Price / value doubt</td><td class="small">Tomba Devi: survey booked.</td><td class="small">site survey visit</td></tr><tr><td>Ibemhal Sharma<div class="small muted">Indore · 11 Dec 10:47</div></td><td><span class="pill">qualified</span></td><td class="n">0.75</td><td style="white-space:nowrap">SP-8K</td><td class="small">Asked for a discount</td><td class="small">Ibemhal Sharma (qualified): discount request. Outcome: discount above authority.</td><td class="small">-</td></tr><tr><td>Imran Nair<div class="small muted">Kolkata · 15 Dec 22:00</div></td><td><span class="pill">escalated</span></td><td class="n">0.75</td><td style="white-space:nowrap">SP-8K</td><td class="small">Asked for a discount</td><td class="small">Imran Nair (qualified): discount request. Outcome: discount above authority.</td><td class="small">waiting for a human</td></tr><tr><td>Sanjay Verma<div class="small muted">Jaipur · 14 Dec 17:23</div></td><td><span class="pill">survey booked</span></td><td class="n">0.75</td><td style="white-space:nowrap">SP-8K</td><td class="small">Price / value doubt</td><td class="small">Sanjay Verma: survey booked.</td><td class="small">site survey visit</td></tr><tr><td>Ritu Devi<div class="small muted">Pune · 16 Dec 13:09</div></td><td><span class="pill">qualified</span></td><td class="n">0.75</td><td style="white-space:nowrap">SP-8K</td><td class="small">Asked for a discount</td><td class="small">Ritu Devi (qualified): discount request. Outcome: discount above authority.</td><td class="small">-</td></tr><tr><td>Amit Devi<div class="small muted">Jaipur · 14 Dec 13:24</div></td><td><span class="pill">escalated</span></td><td class="n">0.75</td><td style="white-space:nowrap">SP-8K</td><td class="small">Asked for a discount</td><td class="small">Amit Devi (qualified): discount request. Outcome: discount above authority.</td><td class="small">-</td></tr><tr><td>Bijoy Meitei<div class="small muted">Kolkata · 13 Dec 18:17</div></td><td><span class="pill">escalated</span></td><td class="n">0.75</td><td style="white-space:nowrap">SP-8K</td><td class="small">Asked for a discount</td><td class="small">Bijoy Meitei (qualified): discount request. Outcome: discount above authority.</td><td class="small">-</td></tr><tr><td>Deepak Nair<div class="small muted">Kolkata · 11 Dec 09:42</div></td><td><span class="pill">escalated</span></td><td class="n">0.75</td><td style="white-space:nowrap">SP-8K</td><td class="small">Asked for a discount</td><td class="small">Deepak Nair (qualified): discount request. Outcome: discount above authority.</td><td class="small">-</td></tr><tr><td>Divya Joshi<div class="small muted">Indore · 15 Dec 13:42</div></td><td><span class="pill">survey booked</span></td><td class="n">0.75</td><td style="white-space:nowrap">SP-5K</td><td class="small">Price / value doubt</td><td class="small">Divya Joshi: survey booked.</td><td class="small">site survey visit</td></tr><tr><td>Sunita Sharma<div class="small muted">Chennai · 13 Dec 00:57</div></td><td><span class="pill">quote sent</span></td><td class="n">0.75</td><td style="white-space:nowrap">SP-3K</td><td class="small">Undecided, needs time</td><td class="small">Sunita Sharma: quote sent for SP-3K.</td><td class="small">follow up on the quote</td></tr><tr><td>Ritu Devi<div class="small muted">Pune · 12 Dec 04:03</div></td><td><span class="pill">quote sent</span></td><td class="n">0.75</td><td style="white-space:nowrap">SP-3K</td><td class="small">Undecided, needs time</td><td class="small">Ritu Devi: quote sent for SP-3K.</td><td class="small">follow up on the quote</td></tr><tr><td>Sanjay Verma<div class="small muted">Jaipur · 10 Dec 15:33</div></td><td><span class="pill">survey booked</span></td><td class="n">0.75</td><td style="white-space:nowrap">SP-8K</td><td class="small">Price / value doubt</td><td class="small">Sanjay Verma: survey booked.</td><td class="small">site survey visit</td></tr><tr><td>Kavita Singh<div class="small muted">Guwahati · 15 Dec 13:55</div></td><td><span class="pill">escalated</span></td><td class="n">0.75</td><td style="white-space:nowrap">SP-8K</td><td class="small">Asked for a discount</td><td class="small">Kavita Singh (qualified): discount request. Outcome: discount above authority.</td><td class="small">-</td></tr><tr><td>Ritu Patel<div class="small muted">Imphal · 10 Dec 10:42</div></td><td><span class="pill">quote sent</span></td><td class="n">0.75</td><td style="white-space:nowrap">SP-HYB5</td><td class="small">Comparing a competitor</td><td class="small">Ritu Patel: quote sent for SP-HYB5.</td><td class="small">follow up on the quote</td></tr><tr><td>Neha Gupta<div class="small muted">Chennai · 11 Dec 02:41</div></td><td><span class="pill">escalated</span></td><td class="n">0.75</td><td style="white-space:nowrap">SP-5K</td><td class="small">Asked for a discount</td><td class="small">Neha Gupta (qualified): discount request. Outcome: discount above authority.</td><td class="small">-</td></tr><tr><td>Imran Singh<div class="small muted">Indore · 12 Dec 16:39</div></td><td><span class="pill">escalated</span></td><td class="n">0.75</td><td style="white-space:nowrap">SP-8K</td><td class="small">Asked for a discount</td><td class="small">Imran Singh (qualified): discount request. Outcome: discount above authority.</td><td class="small">waiting for a human</td></tr><tr><td>Ravi Reddy<div class="small muted">Imphal · 11 Dec 13:15</div></td><td><span class="pill">quote sent</span></td><td class="n">0.75</td><td style="white-space:nowrap">SP-3K</td><td class="small">Undecided, needs time</td><td class="small">Ravi Reddy: quote sent for SP-3K.</td><td class="small">follow up on the quote</td></tr><tr><td>Kavita Gupta<div class="small muted">Jaipur · 15 Dec 20:38</div></td><td><span class="pill">qualified</span></td><td class="n">0.7</td><td style="white-space:nowrap">SP-HYB5</td><td class="small">Asked for a discount</td><td class="small">Kavita Gupta (qualified): discount request. Outcome: discount above authority.</td><td class="small">-</td></tr><tr><td>Rahul Khan<div class="small muted">Kolkata · 11 Dec 14:47</div></td><td><span class="pill">escalated</span></td><td class="n">0.7</td><td style="white-space:nowrap">SP-3K</td><td class="small">Asked for a discount</td><td class="small">Rahul Khan (qualified): discount request. Outcome: discount above authority.</td><td class="small">-</td></tr><tr><td>Lakshmi Joshi<div class="small muted">Imphal · 11 Dec 12:17</div></td><td><span class="pill">qualified</span></td><td class="n">0.7</td><td style="white-space:nowrap">SP-HYB5</td><td class="small">Undecided, needs time</td><td class="small">Lakshmi Joshi (qualified): undecided. Outcome: callback booked.</td><td class="small">callback Thu 17 Dec 16:00</td></tr><tr><td>Lakshmi Choudhury<div class="small muted">Guwahati · 09 Dec 20:28</div></td><td><span class="pill">qualified</span></td><td class="n">0.7</td><td style="white-space:nowrap">SP-HYB5</td><td class="small">Undecided, needs time</td><td class="small">Lakshmi Choudhury (qualified): undecided. Outcome: callback booked.</td><td class="small">callback Thu 17 Dec 16:00</td></tr>
+</table></div>
+<div class="small muted">Showing 40 of 203.</div>
+</div>
+
+<div class="small muted">Generated automatically by the SunPeak reporting layer. Insights are rule-based and each one shows its evidence. Stages now: contacted 104 · quote sent 22 · escalated 22 · qualified 52 · new 32 · opted out 6 · lost 30 · survey booked 24 · converted 13.</div>
+</div></div>
+</body>
+</html>

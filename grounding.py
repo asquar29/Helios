@@ -57,9 +57,14 @@ def find_ungrounded(reply: str, tool_results: list, catalog: dict, customer_text
     for p in catalog.get("products", []):
         allowed.add(float(p["price_inr"]))
     allowed.add(float(catalog.get("policies", {}).get("token_amount_inr", 0)))
+    from_tools: set[float] = set()
     for r in tool_results:
-        allowed.update(_walk_numbers(r))
-    allowed |= {n / 12 for n in list(allowed)}              # monthly view of a yearly figure
+        from_tools.update(_walk_numbers(r))
+    allowed |= from_tools
+    # Monthly view of a yearly figure ("Rs 51,100 a year, about Rs 4,258 a month"), but ONLY for
+    # figures a tool returned this turn. Applying it to catalog prices let invented amounts through:
+    # the evaluation's canaries caught "Rs 45,000" passing because 5,40,000 / 12 = 45,000.
+    allowed |= {n / 12 for n in from_tools}
     customer_numbers = _numbers_in_text(customer_text)
     allowed |= customer_numbers
 

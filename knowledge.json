@@ -31,7 +31,7 @@
     {"id": "play-competitor", "topic": "Objection: competitor is cheaper", "kind": "playbook",
      "text": "Never speak badly about a competitor. Ask for details of their quote: system size, panel brand, panel and inverter warranty, what the price includes, and after-sales service. Compare like with like on warranty, installation quality and the maintenance contract. A lower price often hides a smaller system or shorter warranty."},
     {"id": "play-discount", "topic": "Objection: asking for a discount", "kind": "playbook",
-     "text": "The agent may offer up to 3 percent. Always use the discount tool, never decide a discount from memory. For anything above that, say a senior manager must approve it, offer to escalate, and keep the conversation warm. Do not promise a number the tool did not approve."},
+     "text": "The agent may offer a small discount, up to the limit in the business policies. Always use the discount tool, never decide a discount from memory. For anything above that, say a senior manager must approve it, offer to escalate, and keep the conversation warm. Do not promise a number the tool did not approve."},
     {"id": "play-trust", "topic": "Objection: is this a scam or can I trust you", "kind": "playbook",
      "text": "Be open. Offer a human call, a free site survey before any payment, and written quotes. Never pressure the customer. Payment is only the token of Rs 10,000 after the survey and quote."},
     {"id": "play-incomplete", "topic": "Incomplete or contradictory information", "kind": "playbook",

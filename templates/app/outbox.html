@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Follow-ups</h1>
+<p class="muted">Messages the agent started on its own (first contact, follow-ups, agreed callbacks, resumes after an outage). Delivery is <b>simulated</b>: nothing is sent to real phones, as the brief requires. A WhatsApp/SMS provider would plug in at <code>POST /api/leads/{id}/messages</code> for inbound and here for outbound.</p>
+<div class="grid g2">
+<div class="card">
+  <h2>Sent</h2>
+  <table><tr><th>When</th><th>To</th><th>Channel</th><th>Message</th></tr>
+  {% for m in msgs %}<tr><td class="small">{{ m.created_at | ist }}</td><td><a href="/leads/{{ m.lead_id }}">{{ names.get(m.lead_id) or m.lead_id }}</a></td>
+    <td><span class="pill">{{ m.channel.value }}</span></td><td class="small">{{ m.text }}</td></tr>
+  {% else %}<tr><td colspan="4" class="muted">Nothing sent yet. Use Admin → “Run follow-up engine now”, or move the demo clock forward.</td></tr>{% endfor %}
+  </table>
+</div>
+<div class="card">
+  <h2>Engine decisions <span class="muted small">· newest first</span></h2>
+  <table><tr><th>When</th><th>Lead</th><th>Decision</th></tr>
+  {% for d in decisions %}<tr><td class="small">{{ d.created_at | ist }}</td><td class="small"><a href="/leads/{{ d.lead_id }}">{{ names.get(d.lead_id) or d.lead_id }}</a></td>
+    <td class="small"><b>{{ d.action }}</b>{% if d.channel %} [{{ d.channel.value }}]{% endif %}{% if d.due_at %} @ {{ d.due_at | ist }}{% endif %}: {{ d.reason[:160] }}</td></tr>
+  {% else %}<tr><td colspan="3" class="muted">No decisions yet.</td></tr>{% endfor %}
+  </table>
+</div>
+</div>
+{% endblock %}

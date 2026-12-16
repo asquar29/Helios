@@ -28,6 +28,7 @@ from policy import next_window_start
 from repository import Repository
 from synthetic_leads import BILLS, CITIES, FIRST, LAST, SOURCES
 
+SYNTHETIC_SOURCE = "synthetic_history"      # the follow-up engine never messages these (see FollowUpEngine.skip_sources)
 POWER_CUT_CITIES = {"Imphal", "Guwahati", "Lucknow"}
 REPLY_RATE = {Channel.WHATSAPP: 0.22, Channel.SMS: 0.14, Channel.EMAIL: 0.04}
 GAPS_H = settings.rules.default_followup_gaps_hours
@@ -102,7 +103,8 @@ class _Gen:
         consent = r.choice([[Channel.WHATSAPP, Channel.SMS]] * 5 + [[Channel.WHATSAPP]] * 2 +
                            [[Channel.EMAIL]] + [[Channel.SMS, Channel.EMAIL]] + [[]])
         name = f"{r.choice(FIRST)} {r.choice(LAST)}"
-        lead = Lead(id=f"L-syn-{i:03d}", name=name, city=city, source=r.choice(SOURCES),
+        r.choice(SOURCES)            # drawn but unused: keeps the random sequence (and the tested dataset) unchanged
+        lead = Lead(id=f"L-syn-{i:03d}", name=name, city=city, source=SYNTHETIC_SOURCE,
                     phone=f"+9198{r.randint(10_000_000, 99_999_999)}", monthly_bill_inr=r.choice(BILLS),
                     consent=Consent(allowed_channels=consent, preferred_channel=consent[0] if consent else None),
                     created_at=created, stage_history=[StageChange(stage=LeadStage.NEW, at=created)])
@@ -199,7 +201,9 @@ class _Gen:
                                      f"offered=3%", t2, Channel.WEB_CHAT)
             self.turn(lead, t2, ch, intent, "discount_above_authority", objection)
             if r.random() < 0.5:
-                self.escalate(lead, t2 + timedelta(days=r.uniform(1, 3)), "customer insists on 15% off")
+                esc_at = t2 + timedelta(days=r.uniform(1, 3))
+                if esc_at < end:                                 # history never reaches past its end
+                    self.escalate(lead, esc_at, "customer insists on 15% off")
                 return
         else:
             self.turn(lead, t2, ch, intent, {Intent.UNDECIDED: "callback_booked",
@@ -274,7 +278,7 @@ class _Gen:
         start = self.end - timedelta(hours=19)
         for i in range(n):
             lead = Lead(id=f"L-syn-out-{i}", name=f"{self.rng.choice(FIRST)} {self.rng.choice(LAST)}",
-                        city=self.rng.choice(CITIES), source="whatsapp_enquiry",
+                        city=self.rng.choice(CITIES), source=SYNTHETIC_SOURCE,
                         consent=Consent(allowed_channels=[Channel.WHATSAPP], preferred_channel=Channel.WHATSAPP),
                         created_at=start - timedelta(hours=2),
                         stage_history=[StageChange(stage=LeadStage.NEW, at=start - timedelta(hours=2))])

@@ -275,9 +275,12 @@ def decide(lead: Lead, messages: list[Message], pending: list[FollowUp], booking
 # ================================================================= the engine
 class FollowUpEngine:
     def __init__(self, repo: Repository, agent, now_fn: Callable[[], datetime] = utcnow,
-                 max_sends_per_tick: int = MAX_SENDS_PER_TICK):
+                 max_sends_per_tick: int = MAX_SENDS_PER_TICK, skip_sources: frozenset = frozenset()):
         self.repo, self.agent, self._now = repo, agent, now_fn
         self.max_sends = max_sends_per_tick
+        # Leads from these sources are never messaged. The live app uses it for the synthetic
+        # history behind the dashboard: it is there to be reported on, not to be chased.
+        self.skip_sources = skip_sources
 
     # ----------------------------------------------------------------- plan
     def decide_for(self, lead: Lead) -> Plan:
@@ -290,6 +293,8 @@ class FollowUpEngine:
         for lead in self.repo.list_leads():
             if lead.consent.opted_out or lead.stage in TERMINAL_STAGES or lead.stage == LeadStage.ESCALATED:
                 continue                                    # cheap filter before reading messages
+            if lead.source in self.skip_sources:
+                continue
             p = self.decide_for(lead)
             out.append((lead, p))
             if not dry_run:
@@ -350,7 +355,7 @@ class FollowUpEngine:
             if not self.repo.claim_followup(fu.id):
                 continue                                    # another run took it
             lead = self.repo.get_lead(fu.lead_id)
-            if lead is None:
+            if lead is None or lead.source in self.skip_sources:
                 continue
 
             verdict = can_contact(lead, fu.channel, now, outbound=True)

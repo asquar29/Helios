@@ -263,7 +263,8 @@ class SalesAgent:
         latency_ms = int((time.perf_counter() - started) * 1000)
         self._save(lead_id, "agent", reply_text, channel, latency_ms=latency_ms, cost_usd=round(meter.cost, 6),
                    model=self.model, input_tokens=meter.tokens_in, output_tokens=meter.tokens_out,
-                   llm_calls=meter.calls, grounding_flags=flags, retries=retries, degraded=degraded)
+                   llm_calls=meter.calls, grounding_flags=flags, retries=retries, degraded=degraded,
+                   tools_used=[t["name"] for t in tools_used])
         outcome, objections, next_action = self._outcome(cls, tools_used, tool_results, escalated, degraded)
         self._log_disposition(lead, self._summary(lead, text, reply_text, outcome), outcome,
                               [cls.intent], objections, next_action)
@@ -323,7 +324,7 @@ class SalesAgent:
         latency_ms = int((time.perf_counter() - started) * 1000)
         self._save(lead_id, "agent", text, ch, latency_ms=latency_ms, cost_usd=round(meter.cost, 6),
                    model=self.model, input_tokens=meter.tokens_in, output_tokens=meter.tokens_out,
-                   llm_calls=meter.calls, outbound=True)
+                   llm_calls=meter.calls, outbound=True, tools_used=[t["name"] for t in tools_used])
         return AgentReply(text=text, lead_id=lead_id, tools_used=tools_used, latency_ms=latency_ms,
                           cost_usd=round(meter.cost, 6), input_tokens=meter.tokens_in,
                           output_tokens=meter.tokens_out, llm_calls=meter.calls)

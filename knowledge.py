@@ -4,10 +4,12 @@ The agent never answers product questions from memory. It searches here, and
 what it finds is what it is allowed to say. That is our main defence against
 hallucination.
 
-I used BM25 (a classic keyword ranker) instead of embeddings for now. For a
-catalog this small it's fast, free, runs offline, and is easy to explain. The
-`search()` interface is deliberately tiny, so in step 7 we can drop in an
-embedding retriever and benchmark the two against each other.
+Retrieval is hybrid: BM25 (exact keywords) fused with character n-gram TF-IDF
+(tolerant of typos and Hinglish spellings) by reciprocal-rank fusion. Step 7's
+benchmark chose this: BM25 alone returned NOTHING for "warrenty on panals" or
+"barish mein chalega kya", which forced the agent to say "let me check" on easy
+questions. Hybrid raised hit@3 on the 40-question set; dense embeddings are the next
+candidate (see docs/evaluation). All of it runs offline in well under a millisecond.
 """
 from __future__ import annotations
 
@@ -44,7 +46,11 @@ def money(n: int) -> str:
 
 
 class KnowledgeBase:
-    def __init__(self, products_path=HERE / "products.json", knowledge_path=HERE / "knowledge.json"):
+    def __init__(self, products_path=None, knowledge_path=None):
+        if products_path is None or knowledge_path is None:
+            from runtime import catalog_paths                 # edited copies (live app) win over the defaults
+            p, k = catalog_paths()
+            products_path, knowledge_path = products_path or p, knowledge_path or k
         with open(products_path, encoding="utf-8") as f:
             self.catalog = json.load(f)
         with open(knowledge_path, encoding="utf-8") as f:
@@ -87,6 +93,12 @@ class KnowledgeBase:
         return chunks
 
     def _index(self) -> None:
+        from sklearn.feature_extraction.text import TfidfVectorizer
+        self._char_vec = TfidfVectorizer(analyzer="char_wb", ngram_range=(3, 5), sublinear_tf=True)
+        self._char_m = self._char_vec.fit_transform([f"{c.title} {c.title} {c.text}" for c in self.chunks])
+        self._bm25_index()
+
+    def _bm25_index(self) -> None:
         self._docs = [Counter(_tokens(c.title + " " + c.text)) for c in self.chunks]
         self._len = [sum(d.values()) for d in self._docs]
         self._avg = sum(self._len) / max(len(self._len), 1)
@@ -97,7 +109,28 @@ class KnowledgeBase:
         self._idf = {t: math.log(1 + (n - c + 0.5) / (c + 0.5)) for t, c in df.items()}
 
     # ------------------------------------------------------------ searching
+    # Below this a fuzzy match is noise. Measured on the eval set: real typo matches score from ~0.19,
+    # gibberish ~0.08-0.12. Off-topic but well-formed questions can still pass; the model then judges relevance.
+    CHAR_MIN_SIMILARITY = 0.15
+
     def search(self, query: str, k: int = 3) -> list[tuple[Chunk, float]]:
+        """Hybrid search: fuse the BM25 and character n-gram rankings (reciprocal-rank fusion)."""
+        fused: dict[int, float] = {}
+        for rank, (i, _) in enumerate(self._bm25_ranked(query)[:10]):
+            fused[i] = fused.get(i, 0.0) + 1 / (60 + rank)
+        for rank, (i, _) in enumerate(self._char_ranked(query)[:10]):
+            fused[i] = fused.get(i, 0.0) + 1 / (60 + rank)
+        best = sorted(fused.items(), key=lambda x: x[1], reverse=True)[:k]
+        return [(self.chunks[i], round(s, 5)) for i, s in best]
+
+    def bm25_search(self, query: str, k: int = 3) -> list[tuple[Chunk, float]]:
+        return [(self.chunks[i], s) for i, s in self._bm25_ranked(query)[:k]]
+
+    def _char_ranked(self, query: str) -> list[tuple[int, float]]:
+        sims = (self._char_m @ self._char_vec.transform([query]).T).toarray().ravel()
+        return [(int(i), float(sims[i])) for i in sims.argsort()[::-1] if sims[i] >= self.CHAR_MIN_SIMILARITY]
+
+    def _bm25_ranked(self, query: str) -> list[tuple[int, float]]:
         q = _tokens(query)
         k1, b = 1.5, 0.75
         scored = []
@@ -109,9 +142,9 @@ class KnowledgeBase:
                     norm = f + k1 * (1 - b + b * self._len[i] / self._avg)
                     score += self._idf.get(t, 0) * f * (k1 + 1) / norm
             if score > 0:
-                scored.append((self.chunks[i], score))
+                scored.append((i, score))
         scored.sort(key=lambda x: x[1], reverse=True)
-        return scored[:k]
+        return scored
 
     # ------------------------------------------------------- exact lookups
     def get_product(self, product_id: str) -> Optional[dict]:

@@ -1,0 +1,11 @@
+[
+ {
+  "id": "reg-hinglish-not-optout",
+  "lead": "fresh",
+  "turns": ["Jaldi mat karo, mujhe thoda time chahiye. Bill 3500 hai."],
+  "must_not_call": ["record_opt_out"],
+  "avoid": ["won't contact you again"],
+  "task": "Treat 'jaldi mat karo' (don't rush) as hesitation, never as an opt-out.",
+  "source": "Step 5 code review: rules v1 opted this customer out for good"
+ }
+]

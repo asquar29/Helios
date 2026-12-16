@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Leads</h1>
+
+<div class="card">
+  <h2>The 7 demo customers <span class="muted small">· click one and type as the customer</span></h2>
+  <div class="grid g3">
+  {% for key, sc in scenarios.items() %}
+    <div style="border:1px solid var(--border);border-radius:10px;padding:10px 12px">
+      <div><b><a href="/leads/{{ demo_ids[key] }}">{{ key.replace('_',' ') | capitalize }}</a></b></div>
+      <div class="small muted">{{ sc.description }}</div>
+      <div class="small" style="margin-top:4px">Try: <i>“{{ sc.live_messages[0] }}”</i></div>
+    </div>
+  {% endfor %}
+  </div>
+</div>
+
+<div class="grid g2">
+  <div class="card">
+    <h2>Add leads</h2>
+    <form action="/ingest" method="post" enctype="multipart/form-data" class="row" style="margin-bottom:12px">
+      <input type="file" name="file" accept=".csv" required>
+      <button>Upload CSV</button>
+      <a class="small" href="/sample_leads.csv">sample file</a>
+    </form>
+    <form action="/ingest" method="post" class="grid" style="grid-template-columns:1fr 1fr;gap:8px">
+      <input name="name" placeholder="Name">
+      <input name="phone" placeholder="Phone (Indian mobile)">
+      <input name="email" placeholder="Email">
+      <input name="city" placeholder="City">
+      <input name="monthly_bill_inr" placeholder="Monthly bill (Rs)">
+      <select name="consent_channels">
+        <option value="whatsapp;sms">Consent: WhatsApp + SMS</option><option value="whatsapp">WhatsApp</option>
+        <option value="sms">SMS</option><option value="email">Email</option><option value="">No consent given</option>
+      </select>
+      <div><button>Add one lead</button></div>
+    </form>
+    <p class="small muted">Phones are normalised, duplicates merged, opted-out people never revived. New leads get a first message planned within minutes, inside 9:00–20:00 IST.</p>
+  </div>
+  <div class="card">
+    <h2>Pipeline</h2>
+    <table>{% for s, n in counts.items() %}<tr><td>{{ s.replace('_',' ') }}</td><td style="text-align:right">{{ n }}</td></tr>{% endfor %}</table>
+    <p class="small muted">Counts include the synthetic history behind the dashboard.</p>
+  </div>
+</div>
+
+<div class="card">
+  <div class="row" style="justify-content:space-between"><h2>All leads</h2>
+    <span class="small">{% if show == 'live' %}Showing live leads · <a href="/?show=all">include synthetic history</a>{% else %}<a href="/?show=live">hide synthetic history</a>{% endif %}</span></div>
+  <table>
+    <tr><th>Lead</th><th>Stage</th><th>Bill</th><th>Consent</th><th>Next planned contact</th><th>Source</th></tr>
+    {% for l in leads %}
+    <tr>
+      <td><a href="/leads/{{ l.id }}">{{ l.name or l.id }}</a><div class="small muted">{{ l.city or '' }} · {{ l.id }}</div></td>
+      <td><span class="pill">{{ l.stage.value.replace('_',' ') }}</span></td>
+      <td>{{ '{:,}'.format(l.monthly_bill_inr) if l.monthly_bill_inr else '–' }}</td>
+      <td class="small">{% if l.consent.opted_out %}<b>opted out</b>{% else %}{{ l.consent.allowed_channels | map(attribute='value') | join(', ') or 'none' }}{% endif %}</td>
+      <td class="small">{% if pending.get(l.id) %}{{ pending[l.id].due_at | ist }} · {{ pending[l.id].channel.value }}{% else %}–{% endif %}</td>
+      <td class="small muted">{{ l.source }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}

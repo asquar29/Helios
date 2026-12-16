@@ -1,7 +1,12 @@
 # SunPeak Solar: AI Sales Agent (FDE Assignment)
 
-An end-to-end AI sales agent for a synthetic rooftop-solar business. It talks to leads,
-qualifies them, handles objections, follows up on its own, and writes daily management reports.
+An end-to-end AI sales agent for a synthetic rooftop-solar business in India. It talks to leads,
+qualifies them, handles objections, books site surveys and callbacks, follows up on its own,
+hands over to humans when it should, and writes a daily management report. All customer data is
+synthetic and no real customer is ever contacted.
+
+**Start here:** `docs/SOLUTION.md` (problem, solution, where each part of the brief is met),
+then `docs/DEMO_SCRIPT.md` (the live demo, step by step).
 
 ## Build plan (one reviewed step at a time)
 | Step | What | Status |
@@ -12,81 +17,69 @@ qualifies them, handles objections, follows up on its own, and writes daily mana
 | 4 | Core conversational agent (intent, qualification, objections, escalation) | Done |
 | 5 | Autonomous follow-up engine with consent and opt-out handling | Done |
 | 6 | Reporting layer, insights and daily report | Done |
-| 7 | Evaluation framework and model benchmarking | Next |
-| 8 | Failure handling, the 7 demo scenarios, deployment | |
+| 7 | Evaluation framework and model benchmarking | Done (live Claude run needs an API key) |
+| 8 | Live app, failure handling, the 7 demo scenarios, deployment, docs | Done |
 
-## Setup
+## Run it locally
 ```
 pip install -r requirements.txt
-export ANTHROPIC_API_KEY=...   # never commit this
+export ANTHROPIC_API_KEY=...          # without it, a labelled rule-based stand-in answers
+export APP_PASSWORD=choose-one        # optional locally; set it before going public
+uvicorn webapp:app --port 8000        # open http://localhost:8000
+```
+On first start the app creates the 7 demo customers, a dozen new leads and 14 days of synthetic
+history (for the dashboard). The follow-up engine runs every 5 minutes and the daily report at
+08:30 IST, inside the same process. **Admin** has the demo controls: AI failure switch, demo
+clock, run the engine or the report now, live business rules and catalog, reset.
+
+## Deploy
+- **Docker:** `docker build -t sunpeak . && docker run -p 8000:8000 -v sunpeak-data:/data -e ANTHROPIC_API_KEY=... -e APP_PASSWORD=... sunpeak`
+- **Render:** New → Blueprint → this repo (`render.yaml`). Set `ANTHROPIC_API_KEY` and `APP_PASSWORD`
+  in the dashboard. The health check is `/healthz`; data lives on the `/data` disk.
+- Keep **one worker**: the scheduler runs in the process (see the Dockerfile comment).
+- Settings: `.env.example`. `DAILY_BUDGET_USD` caps AI spend per day (default $5).
+
+## Tests and evaluation
+```
+pytest -q                             # 204 tests, all offline (no API key, no network)
+python eval_cli.py offline            # benchmarks that need no model: seconds
+python eval_cli.py live               # Claude models + AI judge on 19 scenarios (~$1-2, needs the key)
+```
+Results: `docs/evaluation/EVALUATION.md`. Model choices and trade-offs: `docs/MODEL_SELECTION.md`.
+
+## Command-line tools (useful without the web app)
+```
+python seed.py --reset --n 40                         # fresh database with demo data
+python chat_cli.py --scenario competitor_comparison   # chat in the terminal
+python followup_cli.py plan                           # what the engine would do for each lead, and why
+python followup_cli.py simulate --days 45             # fast-forward the follow-up engine, offline
+python report_cli.py --demo                           # daily report on 14 days of synthetic activity
+python eval_cli.py review / promote <id>              # turn production failures into regression tests
 ```
 
-## Try it so far
-```
-python seed.py --reset --n 40   # random leads + the 7 demo customers
-pytest -q                       # 154 tests, all offline (scripted model, no API key)
-python chat_cli.py --scenario competitor_comparison   # live chat, needs ANTHROPIC_API_KEY
-
-python followup_cli.py plan                 # dry run: what the engine would do for each lead, and why
-python followup_cli.py tick                 # one real pass (plan + send what is due); add --offline for no key
-python followup_cli.py run --every 5        # keep running on its own every 5 minutes
-python followup_cli.py simulate --days 45   # fast-forward 45 days on a throwaway DB, offline
-```
-```
-python report_cli.py --demo                 # 14 days of synthetic activity -> report in reports/latest.html
-python report_cli.py                        # report on your own database; add --ai for a model-written summary
-```
-`followup_cli.py run` also sends the daily report every morning at 08:30 IST. Set SMTP_HOST,
-SMTP_PORT, SMTP_USER, SMTP_PASSWORD and REPORT_TO to email it, or REPORT_WEBHOOK_URL to post it to
-Slack/Teams. The files are always written, so a broken mail server never loses a report.
-
-Note: `tick` and `run` also message the 7 demo customers. Run `python seed.py --reset` to
-restore them to their starting state before a demo.
-
-## Follow-up engine (step 5) in one paragraph
-Every few minutes the engine looks at each open lead and decides: first contact for new
-leads (within minutes), a reply if a customer message was never answered, or the next
-nudge on a 24h / 48h / 4d / 7d / 14d ladder (check-in, useful fact, survey offer, nudge,
-polite final message), timed near the hour the customer usually replies and always inside
-9:00-20:00 IST. It picks a consented channel, staying where the customer talks and
-switching after two ignored messages. It stops after 5 unanswered nudges plus 14 quiet
-days, or at a clear "no", and hands to a human when a hot lead goes quiet, a discount
-needs a manager, or it fails 3 times to write a safe message. Every decision and its
-reason is stored in `engine_decisions`. Consent, hours and opt-outs are checked again at
-send time through the same `policy.can_contact()` the rest of the system uses.
-
-## Reporting (step 6) in one paragraph
-`reports.collect()` computes everything from the database: today vs an average day, the funnel
-(furthest stage each lead reached, from its stage history), intents and objections, product
-demand by product and city, lost-sale reasons, follow-up reply rates by channel, AI latency,
-cost, failures and hallucinations caught, people waiting for a human, and a summary per lead.
-`reports.insights()` then applies explainable rules: each insight states its evidence and one
-action. The executive summary is a template, or a model-written paragraph whose every number
-must appear in the report's own facts. A sample report, built from synthetic data with five
-planted patterns that the report finds on its own, is in `docs/sample_report/`.
+## Documentation
+| Document | What it covers |
+|---|---|
+| `docs/SOLUTION.md` | Business problem and solution; where each part of the brief is met |
+| `business_understanding.md` | Products, segments, sales journey, objections, conversion, guardrails |
+| `docs/ARCHITECTURE.md` | System diagram, request path, design decisions, modules, scaling path |
+| `docs/MODEL_SELECTION.md` | Each model, alternatives, accuracy / latency / reliability / cost trade-offs |
+| `docs/evaluation/EVALUATION.md` | What is measured, results, history of improvements |
+| `docs/sample_report/` | A sample automated daily management report |
+| `docs/UNIT_ECONOMICS.md` | AI cost per lead and per conversion, against the manual process |
+| `docs/LIMITATIONS.md` | Known limitations and improvement opportunities |
+| `docs/DEMO_SCRIPT.md` | The live demonstration, including the 7 required scenarios |
 
 ## Code map
-- `config.py`, `models.py`, `products.json`: settings, data models, catalog (step 1)
-- `db.py`, `repository.py`: tables and the single gateway to the database
-- `ingest.py`: phone/email cleaning, de-duplication, consent and opt-out rules
-- `synthetic_leads.py`, `seed.py`: fake leads and the 7 demo scenarios
-- `knowledge.json`, `knowledge.py`: FAQs and objection playbooks, BM25 retrieval (step 3)
-- `policy.py`: one answer to "may we contact this lead now?" (consent, hours, opt-out, limits)
-- `tools.py`: the 11 tools the agent acts through, bound to a single lead, with the rules enforced in code
-- `llm.py`, `fake_llm.py`: Claude client (timing, cost, one error type) and a scripted stand-in for tests (step 4)
-- `classifier.py`: intent and sentiment (model + rules fallback) and the rules-only opt-out detector
-- `qualification.py`: what we still need to ask, lead stage and a transparent lead score
-- `prompts.py`: the system prompt (judgement and tone; hard rules live in code)
-- `grounding.py`: blocks invented prices and unapproved discounts before a reply goes out
-- `agent.py`: the conversation loop, escalation, failure recovery, dispositions, outbound messages
-- `chat_cli.py`: terminal chat against a demo customer
-- `followups.py`: the follow-up engine: who, when, which channel, what context, when to stop or hand over (step 5)
-- `scheduler.py`: runs the engine every few minutes with APScheduler, no human needed
-- `followup_cli.py`: dry-run plan, single tick, always-on run (with the daily report), fast-forward simulation
-- `reports.py`, `templates/report.html`: metrics, rule-based insights, summary, HTML dashboard, Markdown, delivery (step 6)
-- `synthetic_activity.py`: 14 days of synthetic sales activity with planted patterns, for the demo report
-- `report_cli.py`: build the report now (`--demo` for synthetic data, `--ai` for a model summary)
-
-## Docs
-- `business_understanding.md`: business, segments, objections, conversion, guardrails
-- Architecture, model benchmarks, evaluation results and unit economics arrive in later steps.
+| Area | Files |
+|---|---|
+| Settings, data models, catalog | `config.py`, `models.py`, `products.json`, `knowledge.json` |
+| Storage and ingestion | `db.py`, `repository.py` (the only code that touches the database), `ingest.py` |
+| Knowledge and tools | `knowledge.py` (hybrid search), `tools.py` (11 tools, bound to one lead), `policy.py` (may we contact this lead now?) |
+| Agent | `agent.py`, `prompts.py`, `classifier.py`, `qualification.py`, `grounding.py`, `llm.py` |
+| Follow-ups | `followups.py`, `scheduler.py` |
+| Reporting | `reports.py`, `templates/report.html` |
+| Evaluation | `eval_data.py`, `evaluation.py`, `eval_cli.py`, `eval_cases/regressions.json` |
+| Live app | `webapp.py`, `runtime.py` (clock, failure switch, circuit breaker, budget, live edits), `templates/app/` |
+| Synthetic data | `synthetic_leads.py` (demo customers), `synthetic_activity.py` (14 days of history) |
+| Offline stand-ins | `fake_llm.py` (scripted model for tests), `evaluation.RuleBotLLM` (no-key demo mode) |

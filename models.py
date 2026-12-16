@@ -130,6 +130,7 @@ class Message(BaseModel):
     retries: int = 0                                           # rewrites forced by the grounding check
     degraded: bool = False                                     # model/API failed, a fallback was sent
     outbound: bool = False                                     # we started it (follow-up), not a reply
+    tools_used: list[str] = Field(default_factory=list)        # tools the agent called for this reply
     created_at: datetime = Field(default_factory=utcnow)
 
 

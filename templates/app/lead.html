@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block style %}
+  .chat { display: flex; flex-direction: column; gap: 8px; max-height: 64vh; overflow-y: auto; padding: 4px; }
+  .b { max-width: 78%; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--border); font-size: 14.5px; }
+  .b.customer { align-self: flex-end; background: var(--cust); }
+  .b.agent { align-self: flex-start; background: var(--agent); }
+  .b.human { align-self: flex-start; background: var(--human); }
+  .b.system { align-self: center; background: var(--sys); font-size: 12px; color: var(--muted); max-width: 95%; }
+  .meta { font-size: 11.5px; color: var(--muted); margin-top: 3px; }
+  .flag { color: var(--bad); }
+{% endblock %}
+{% block content %}
+<div class="row" style="justify-content:space-between">
+  <h1>{{ lead.name or lead.id }} <span class="pill">{{ lead.stage.value.replace('_',' ') }}</span></h1>
+  <a href="/" class="small">← all leads</a>
+</div>
+{% if scenario %}<div class="card small"><b>Demo scenario:</b> {{ scenario.description }} Suggested message: <i>“{{ scenario.live_messages[0] }}”</i></div>{% endif %}
+
+<div class="grid" style="grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr)">
+<div class="card">
+  <h2>Conversation <span class="muted small">· you are the customer</span></h2>
+  <div class="chat" id="chat">
+  {% for m in messages %}
+    <div class="b {{ m.role }}">
+      {% if m.role == 'system' %}{{ m.text }}{% else %}{{ m.text }}{% endif %}
+      <div class="meta">
+        {{ m.role }}{% if m.outbound %} (follow-up){% endif %} · {{ m.channel.value }} · {{ m.created_at | ist }}
+        {% if m.intent %} · intent <b>{{ m.intent.value }}</b>{% endif %}
+        {% if m.sentiment is not none and m.role == 'customer' %} · mood {{ m.sentiment }}{% endif %}
+        {% if m.tools_used %} · tools: {{ m.tools_used | join(', ') }}{% endif %}
+        {% if m.latency_ms %} · {{ '%.1f' % (m.latency_ms/1000) }}s{% endif %}
+        {% if m.cost_usd %} · ${{ '%.4f' % m.cost_usd }}{% endif %}
+        {% if m.retries %} · <span class="flag">rewritten after grounding check</span>{% endif %}
+        {% if m.degraded %} · <span class="flag">AI failed, holding reply sent</span>{% endif %}
+      </div>
+      {% if m.grounding_flags %}<div class="meta flag">blocked draft: {{ m.grounding_flags | join('; ') }}</div>{% endif %}
+    </div>
+  {% else %}<p class="muted">No messages yet.</p>{% endfor %}
+  <div id="bottom"></div>
+  </div>
+  {% if lead.consent.opted_out %}
+    <p class="small muted" style="margin-top:12px">This customer opted out. If they write, the message is logged and nobody replies.</p>
+  {% endif %}
+  <form method="post" action="/leads/{{ lead.id }}/message" class="row" style="margin-top:12px">
+    <input name="text" style="flex:1;min-width:240px" placeholder="Type as the customer…" autofocus required>
+    <select name="channel">{% for c in channels %}<option {% if c == 'whatsapp' %}selected{% endif %}>{{ c }}</option>{% endfor %}</select>
+    <button>Send</button>
+  </form>
+</div>
+
+<div>
+  <div class="card small">
+    <h2>What we know</h2>
+    <table>
+      <tr><td>Monthly bill</td><td>{{ '{:,}'.format(lead.monthly_bill_inr) if lead.monthly_bill_inr else '–' }}</td></tr>
+      <tr><td>Owns house</td><td>{{ lead.owns_house if lead.owns_house is not none else '–' }}</td></tr>
+      <tr><td>Roof (sq ft)</td><td>{{ lead.roof_area_sqft or '–' }}</td></tr>
+      <tr><td>Power cuts</td><td>{{ lead.has_frequent_power_cuts if lead.has_frequent_power_cuts is not none else '–' }}</td></tr>
+      <tr><td>Interested in</td><td>{{ lead.interested_product_ids | join(', ') or '–' }}</td></tr>
+      <tr><td>Consent</td><td>{{ lead.consent.allowed_channels | map(attribute='value') | join(', ') or 'none' }}{% if lead.consent.opted_out %} · <b>opted out</b>{% endif %}</td></tr>
+      <tr><td>Unanswered follow-ups</td><td>{{ lead.unanswered_followups }}</td></tr>
+      <tr><td>Stage history</td><td>{% for s in lead.stage_history %}{{ s.stage.value.replace('_',' ') }}{% if not loop.last %} → {% endif %}{% endfor %}</td></tr>
+    </table>
+  </div>
+  <div class="card small">
+    <h2>Follow-up engine</h2>
+    <p><b>Next decision:</b> {{ plan.action }} — {{ plan.reason }}{% if plan.due_at %} ({{ plan.due_at | ist }}){% endif %}</p>
+    {% if pending %}<b>Planned:</b><ul>{% for f in pending %}<li>{{ f.due_at | ist }} · {{ f.channel.value }} · {{ f.reason }}</li>{% endfor %}</ul>{% endif %}
+    {% if bookings %}<b>Bookings:</b><ul>{% for b in bookings %}<li>{{ b.kind.replace('_',' ') }} {{ b.slot_at | ist }} ({{ b.status }})</li>{% endfor %}</ul>{% endif %}
+    {% if decisions %}<b>Recent engine decisions:</b><ul>{% for d in decisions|reverse %}<li>{{ d.created_at | ist }} · <b>{{ d.action }}</b>{% if d.channel %} [{{ d.channel.value }}]{% endif %}: {{ d.reason[:140] }}</li>{% endfor %}</ul>{% endif %}
+  </div>
+  <div class="card small">
+    <h2>Sales log (dispositions)</h2>
+    {% for d in dispositions|reverse %}<p><b>{{ d.outcome.replace('_',' ') }}</b> · {{ d.created_at | ist }}<br>{{ d.summary }}{% if d.objections %}<br><span class="muted">objections: {{ d.objections | join(', ') }}</span>{% endif %}{% if d.next_action %}<br><span class="muted">next: {{ d.next_action }}</span>{% endif %}</p>
+    {% else %}<p class="muted">Nothing logged yet.</p>{% endfor %}
+  </div>
+  <div class="card small">
+    <h2>Sales team actions</h2>
+    <form method="post" action="/leads/{{ lead.id }}/human" style="margin-bottom:8px">
+      <input type="hidden" name="action" value="reply">
+      <textarea name="text" rows="2" placeholder="Reply as a human colleague…"></textarea>
+      <button style="margin-top:6px">Send as human</button>
+    </form>
+    <div class="row">
+      <form class="inline" method="post" action="/leads/{{ lead.id }}/human"><input type="hidden" name="action" value="converted"><button class="ghost">Token paid ✓</button></form>
+      {% if lead.stage.value == 'escalated' %}<form class="inline" method="post" action="/leads/{{ lead.id }}/human"><input type="hidden" name="action" value="handback"><button class="ghost">Hand back to AI</button></form>{% endif %}
+      <form class="inline row" method="post" action="/leads/{{ lead.id }}/human"><input type="hidden" name="action" value="lost">
+        <select name="reason">{% for r in ['price','competitor','timing','not_eligible','trust','other'] %}<option>{{ r }}</option>{% endfor %}</select>
+        <button class="ghost">Mark lost</button></form>
+    </div>
+  </div>
+</div>
+</div>
+<script>const c=document.getElementById('chat'); if(c) c.scrollTop=c.scrollHeight;</script>
+{% endblock %}

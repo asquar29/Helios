@@ -694,7 +694,7 @@ def render_markdown(r: Report) -> str:
           f"- Failures recovered: {a['degraded_7d']} ({_fmt_pct(a['degraded_rate_7d'])})",
           f"- Grounding guardrail caught {a['grounding_caught_7d']} replies ({_fmt_pct(a['grounding_rate_7d'])}); "
           f"{a['fallback_to_human_7d']} went to a human",
-          "", f"_Summary written by: {r.summary_source}. Model prices in config.py are placeholders until updated._"]
+          "", f"_Summary written by: {r.summary_source}. Costs use the published per-token prices in config.py._"]
     return "\n".join(L)
 
 

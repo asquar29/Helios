@@ -1,0 +1,22 @@
+# One-click deploy on Render (render.com): New -> Blueprint -> point at this repo.
+services:
+  - type: web
+    name: sunpeak-sales-agent
+    runtime: docker
+    plan: starter            # needs a paid plan for the persistent disk; free plan works without it (data resets)
+    healthCheckPath: /healthz
+    disk:
+      name: data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: ANTHROPIC_API_KEY
+        sync: false          # set it in the dashboard, never in git
+      - key: APP_PASSWORD
+        sync: false          # basic-auth password for the whole app (except /healthz)
+      - key: DAILY_BUDGET_USD
+        value: "5"
+      - key: CHAT_MODEL
+        value: claude-sonnet-5-5
+      - key: ENABLE_SCHEDULER
+        value: "1"

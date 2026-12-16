@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Human inbox</h1>
+<p class="muted">Customers the AI handed over: complaints, legal talk, housing societies, discounts above the limit, repeated failures. Open one to reply as a person, record the token payment, or hand it back to the AI.</p>
+<div class="card">
+  <h2>Waiting for a reply</h2>
+  <table><tr><th>Customer</th><th>Why</th><th>Priority</th><th>Waiting</th></tr>
+  {% for w in waiting %}
+    <tr><td><a href="/leads/{{ w.lead_id }}">{{ w.name or w.lead_id }}</a><div class="small muted">{{ w.city or '' }}</div></td>
+        <td class="small">{{ w.reason }}</td><td><span class="pill">{{ w.priority }}</span></td><td>{{ w.hours_waiting }}h</td></tr>
+  {% else %}<tr><td colspan="4" class="muted">Nobody is waiting. 👍</td></tr>{% endfor %}
+  </table>
+  {% if synthetic_waiting %}<p class="small muted">Plus {{ synthetic_waiting }} in the synthetic history (shown on the dashboard).</p>{% endif %}
+</div>
+{% if picked_up %}
+<div class="card"><h2>With a human already</h2>
+  <ul>{% for l in picked_up %}<li><a href="/leads/{{ l.id }}">{{ l.name or l.id }}</a></li>{% endfor %}</ul></div>
+{% endif %}
+{% endblock %}
