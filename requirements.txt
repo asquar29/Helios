@@ -1,0 +1,17 @@
+# Core
+pydantic>=2.6
+fastapi>=0.110
+uvicorn>=0.29
+sqlalchemy>=2.0
+
+# AI
+anthropic>=0.40
+
+# Scheduling for autonomous follow-ups (Step 5)
+apscheduler>=3.10
+
+# Reporting dashboard (Step 6)
+jinja2>=3.1
+
+# Tests
+pytest>=8.0

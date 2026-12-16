@@ -1,0 +1,26 @@
+{
+  "_note": "Synthetic catalog for the SunPeak Solar demo. Prices and subsidy values are illustrative only.",
+  "products": [
+    {"id": "SP-3K", "name": "3 kW On-Grid Home System", "capacity_kw": 3, "price_inr": 180000, "battery": false,
+     "ideal_monthly_bill_inr": [2000, 3500], "roof_area_sqft_needed": 300, "warranty_panels_years": 25, "warranty_inverter_years": 8},
+    {"id": "SP-5K", "name": "5 kW On-Grid Home System", "capacity_kw": 5, "price_inr": 290000, "battery": false,
+     "ideal_monthly_bill_inr": [3500, 6000], "roof_area_sqft_needed": 500, "warranty_panels_years": 25, "warranty_inverter_years": 8},
+    {"id": "SP-8K", "name": "8 kW On-Grid Home System", "capacity_kw": 8, "price_inr": 450000, "battery": false,
+     "ideal_monthly_bill_inr": [6000, 15000], "roof_area_sqft_needed": 800, "warranty_panels_years": 25, "warranty_inverter_years": 10},
+    {"id": "SP-HYB5", "name": "5 kW Hybrid System with Battery", "capacity_kw": 5, "price_inr": 540000, "battery": true,
+     "ideal_monthly_bill_inr": [3500, 10000], "roof_area_sqft_needed": 500, "warranty_panels_years": 25, "warranty_inverter_years": 10,
+     "notes": "Best for areas with frequent power cuts"},
+    {"id": "SP-AMC", "name": "Annual Maintenance Contract", "capacity_kw": null, "price_inr": 6000, "battery": false,
+     "notes": "Per year: 2 cleanings, 1 inspection, performance report"}
+  ],
+  "faqs": [
+    {"q": "Does it work in monsoon?", "a": "Yes, output drops on cloudy days but the system still generates; annual savings estimates already account for seasons."},
+    {"q": "How long does installation take?", "a": "Typically 3 to 5 working days after the site survey and approvals."},
+    {"q": "What is the payback period?", "a": "Usually 4 to 6 years for a home on a typical bill, depending on usage and subsidy eligibility."}
+  ],
+  "policies": {
+    "max_agent_discount_pct": 3,
+    "token_amount_inr": 10000,
+    "subsidy_note": "Illustrative only: government rooftop subsidy rules apply. Confirm current figures with a human advisor before quoting."
+  }
+}
