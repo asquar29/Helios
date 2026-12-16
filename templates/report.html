@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SunPeak Solar · Daily sales report · {{ ist(r.generated_at).strftime('%d %b %Y') }}</title>
+<style>
+  .viz-root {
+    color-scheme: light;
+    --surface-0: #f6f6f4; --surface-1: #ffffff; --border: #e3e3df;
+    --text-primary: #191919; --text-secondary: #666666;
+    --series-1: #257de0; --series-1-strong: #1a5fae;
+    --high: #c62828; --high-bg: #fdecec; --medium: #9a6700; --medium-bg: #fff4d6;
+    --info: #3a5a80; --info-bg: #eaf1fa; --good: #0b7a2a; --bad: #c62828;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) .viz-root {
+      color-scheme: dark;
+      --surface-0: #111111; --surface-1: #191919; --border: #2e2e2e;
+      --text-primary: #efefef; --text-secondary: #9c9c9c;
+      --series-1: #338ced; --series-1-strong: #79b3f5;
+      --high: #ff8a80; --high-bg: #3a1c1c; --medium: #f2c14e; --medium-bg: #3a2f12;
+      --info: #9cc3f0; --info-bg: #1b2a3d; --good: #5fd17a; --bad: #ff8a80;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  .viz-root { background: var(--surface-0); color: var(--text-primary); min-height: 100vh;
+              font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; padding: 28px 20px 60px; }
+  .wrap { max-width: 1120px; margin: 0 auto; }
+  h1 { font-size: 26px; margin: 0 0 4px; letter-spacing: -0.01em; }
+  h2 { font-size: 17px; margin: 0 0 12px; }
+  .muted { color: var(--text-secondary); }
+  .small { font-size: 13px; }
+  .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; margin-bottom: 18px; }
+  .grid { display: grid; gap: 18px; }
+  .g2 { grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+  .tile { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+  .tile .v { font-size: 26px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .tile .l { font-size: 13px; color: var(--text-secondary); }
+  .delta { font-size: 12px; color: var(--text-secondary); }
+  .delta.up { color: var(--good); } .delta.down { color: var(--bad); }
+  .summary { font-size: 16px; }
+  .ins { border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; border: 1px solid var(--border); }
+  .ins .t { font-weight: 650; }
+  .badge { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .04em; padding: 2px 8px;
+           border-radius: 999px; margin-right: 8px; vertical-align: 1px; }
+  .sev-high { background: var(--high-bg); } .sev-high .badge { background: var(--high); color: var(--surface-1); }
+  .sev-medium { background: var(--medium-bg); } .sev-medium .badge { background: var(--medium); color: var(--surface-1); }
+  .sev-info { background: var(--info-bg); } .sev-info .badge { background: var(--info); color: var(--surface-1); }
+  .act { margin-top: 4px; } .act b { font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--text-secondary); font-weight: 600; font-size: 12.5px; }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+  .chart .bar { fill: var(--series-1); } .chart .bar.today { fill: var(--series-1-strong); }
+  .chart .bar:hover { opacity: .8; }
+  .chart .lbl { fill: var(--text-primary); font-size: 13px; }
+  .chart .val, .chart .axis { fill: var(--text-secondary); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .chart .base { stroke: var(--border); stroke-width: 1; }
+  details summary { cursor: pointer; color: var(--text-secondary); font-size: 13px; margin-top: 8px; }
+  .pill { font-size: 12px; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--border); white-space: nowrap; }
+  .note { background: var(--info-bg); border-radius: 8px; padding: 8px 12px; font-size: 13px; margin: 10px 0 18px; }
+  .scroll { overflow-x: auto; }
+</style>
+</head>
+<body>
+<div class="viz-root"><div class="wrap">
+
+<h1>SunPeak Solar · Daily sales report</h1>
+<div class="muted">{{ ist(r.generated_at).strftime('%A %d %B %Y, %H:%M') }} IST · last 24 hours, compared with an average day of the previous 7</div>
+{% if r.data_note %}<div class="note">{{ r.data_note }}</div>{% else %}<div style="height:14px"></div>{% endif %}
+
+<div class="card"><h2>Summary</h2><div class="summary">{{ r.summary }}</div>
+  <div class="small muted" style="margin-top:6px">Written by: {{ r.summary_source }}</div></div>
+
+<div class="tiles" style="margin-bottom:18px">
+{% for k in r.kpis %}
+  {% set diff = k.today - k.avg7 %}
+  <div class="tile"><div class="l">{{ k.label }}</div>
+    <div class="v">{{ ('$%.2f' % k.today) if k.key == 'ai_cost' else k.today }}</div>
+    <div class="delta {% if k.key in ['opt_outs','escalations','ai_cost'] %}{% if diff > 0.5 %}down{% elif diff < -0.5 %}up{% endif %}{% else %}{% if diff > 0.5 %}up{% elif diff < -0.5 %}down{% endif %}{% endif %}">
+      {% if diff > 0.5 %}▲{% elif diff < -0.5 %}▼{% else %}●{% endif %} avg day {{ ('$%.2f' % k.avg7) if k.key == 'ai_cost' else k.avg7 }}</div></div>
+{% endfor %}
+</div>
+
+<div class="card"><h2>What needs attention</h2>
+{% for i in r.insights %}
+  <div class="ins sev-{{ i.severity }}"><div class="t"><span class="badge">{% if i.severity == 'high' %}! HIGH{% elif i.severity == 'medium' %}▲ MEDIUM{% else %}i INFO{% endif %}</span>{{ i.title }}</div>
+    <div class="small">{{ i.evidence }}</div>
+    <div class="act small"><b>Action:</b> {{ i.action }}</div></div>
+{% else %}<p class="muted">Nothing unusual today.</p>{% endfor %}
+</div>
+
+{% if r.recommendations %}
+<div class="card"><h2>Follow-up recommendations for the team</h2>
+<div class="scroll"><table><tr><th>Priority</th><th>Lead</th><th>Action</th><th>Why</th></tr>
+{% for x in r.recommendations %}<tr><td><span class="pill">{{ x.priority }}</span></td><td>{{ x.name }}<div class="small muted">{{ x.lead_id }}</div></td><td>{{ x.action }}</td><td class="small">{{ x.why }}</td></tr>{% endfor %}
+</table></div>
+<div class="small muted" style="margin-top:8px">Automatic follow-ups are handled by the engine: {{ r.followups.due_next_24h }} due in the next 24 hours, {{ r.followups.pending_total }} planned in total.</div>
+</div>
+{% endif %}
+
+<div class="grid g2">
+  <div class="card"><h2>Sales funnel <span class="muted small">· all leads, furthest step reached</span></h2>
+    {{ charts.funnel | safe }}
+    <details><summary>Table</summary><table><tr><th>Step</th><th class="n">Leads</th><th class="n">From previous</th></tr>
+    {% for f in r.funnel %}<tr><td>{{ f.step }}</td><td class="n">{{ f.count }}</td><td class="n">{{ (f.rate_from_prev|string + '%') if f.rate_from_prev is not none else '–' }}</td></tr>{% endfor %}</table></details>
+  </div>
+  <div class="card"><h2>Customers who wrote <span class="muted small">· per day, 14 days</span></h2>
+    {{ charts.daily_conv | safe }}
+    <h2 style="margin-top:16px">New leads <span class="muted small">· per day</span></h2>
+    {{ charts.daily_new | safe }}
+    <details><summary>Table</summary><table><tr><th>Day</th><th class="n">New</th><th class="n">Wrote</th><th class="n">Surveys</th><th class="n">Tokens</th></tr>
+    {% for d in r.daily %}<tr><td>{{ d.date }}</td><td class="n">{{ d.new }}</td><td class="n">{{ d.conversations }}</td><td class="n">{{ d.surveys }}</td><td class="n">{{ d.conversions }}</td></tr>{% endfor %}</table></details>
+  </div>
+</div>
+
+<div class="grid g2">
+  <div class="card"><h2>Objections <span class="muted small">· last 7 days</span></h2>{{ charts.objections | safe }}
+    {% if r.objections_by_product %}<details><summary>By product of interest</summary><table><tr><th>Product</th><th>Objections</th></tr>
+    {% for p, c in r.objections_by_product.items() %}<tr><td>{{ p }}</td><td class="small">{% for k, n in c.items() %}{{ k.replace('_',' ') }}: {{ n }}{% if not loop.last %}, {% endif %}{% endfor %}</td></tr>{% endfor %}</table></details>{% endif %}
+  </div>
+  <div class="card"><h2>What customers wrote about <span class="muted small">· intent, last 7 days</span></h2>{{ charts.intents | safe }}</div>
+</div>
+
+<div class="grid g2">
+  <div class="card"><h2>Product demand <span class="muted small">· leads interested</span></h2>{{ charts.products | safe }}
+    <div class="scroll"><table style="margin-top:10px"><tr><th>Product</th><th class="n">Interested</th><th class="n">Surveys</th><th class="n">Converted</th><th class="n">Discount asks 7d</th><th class="n">Competitor obj. 7d</th></tr>
+    {% for p in r.products %}<tr><td>{{ p.id }}<div class="small muted">{{ p.name }}</div></td><td class="n">{{ p.interested }}</td><td class="n">{{ p.surveys }}</td><td class="n">{{ p.converted }}</td><td class="n">{{ p.discount_requests_7d }}</td><td class="n">{{ p.competitor_objections_7d }}</td></tr>{% endfor %}</table></div>
+    <details><summary>By city</summary><table><tr><th>City</th><th>Interest</th></tr>
+    {% for c, ps in r.demand_by_city.items() %}<tr><td>{{ c }}</td><td class="small">{% for p, n in ps.items() %}{{ p }} {{ n }}{% if not loop.last %} · {% endif %}{% endfor %}</td></tr>{% endfor %}</table></details>
+  </div>
+  <div class="card"><h2>Lost sales <span class="muted small">· reasons, last 7 days</span></h2>{{ charts.lost | safe }}
+    <div class="small muted" style="margin-top:8px">Opted out in the last 7 days: {{ r.opted_out_7d }}. Leads without any consent (we only reply if they write): {{ r.no_consent_leads }}.</div>
+  </div>
+</div>
+
+<div class="grid g2">
+  <div class="card"><h2>Follow-ups <span class="muted small">· reply within 72h, by channel, last 7 days</span></h2>{{ charts.channels | safe }}
+    <table style="margin-top:10px"><tr><th>Channel</th><th class="n">Sent</th><th class="n">Replied</th><th class="n">Rate</th></tr>
+    {% for ch, v in r.followups.by_channel.items() %}<tr><td>{{ ch | channel }}</td><td class="n">{{ v.sent }}</td><td class="n">{{ v.replied }}</td><td class="n">{{ v.rate }}%</td></tr>{% endfor %}</table>
+    <div class="small muted" style="margin-top:8px">Stopped as cold: {{ r.followups.stopped_7d }} · handed to a human by the engine: {{ r.followups.engine_escalations_7d }}</div>
+  </div>
+  <div class="card"><h2>AI performance and cost <span class="muted small">· last 7 days</span></h2>
+    <div class="tiles">
+      <div class="tile"><div class="l">Replies</div><div class="v">{{ r.ai.replies_7d }}</div><div class="delta">+ {{ r.ai.outbound_7d }} outbound</div></div>
+      <div class="tile"><div class="l">Latency p50 / p95</div><div class="v">{{ '%.1f' % ((r.ai.latency_p50_ms or 0)/1000) }}s</div><div class="delta">p95 {{ '%.1f' % ((r.ai.latency_p95_ms or 0)/1000) }}s</div></div>
+      <div class="tile"><div class="l">Cost per conversation</div><div class="v">{{ ('$%.2f' % r.ai.cost_per_conversation_usd) if r.ai.cost_per_conversation_usd else 'n/a' }}</div><div class="delta">${{ '%.2f' % r.ai.cost_7d_usd }} total</div></div>
+      <div class="tile"><div class="l">Cost per token payment</div><div class="v">{{ ('$%s' % r.ai.cost_per_conversion_usd) if r.ai.cost_per_conversion_usd else 'n/a' }}</div><div class="delta">token = Rs {{ '{:,}'.format(token) }}</div></div>
+      <div class="tile"><div class="l">Failures recovered</div><div class="v">{{ r.ai.degraded_7d }}</div><div class="delta">{{ r.ai.degraded_rate_7d }}% of replies</div></div>
+      <div class="tile"><div class="l">Hallucinations caught</div><div class="v">{{ r.ai.grounding_caught_7d }}</div><div class="delta">{{ r.ai.fallback_to_human_7d }} went to a human</div></div>
+    </div>
+    <div class="small muted" style="margin-top:8px">Costs use the per-token prices in config.py (placeholders until updated).</div>
+  </div>
+</div>
+
+{% if r.waiting_for_human %}
+<div class="card"><h2>Waiting for a human</h2><table><tr><th>Lead</th><th>City</th><th>Reason</th><th class="n">Waiting</th></tr>
+{% for w in r.waiting_for_human %}<tr><td>{{ w.name }}<div class="small muted">{{ w.lead_id }}</div></td><td>{{ w.city }}</td><td class="small"><span class="pill">{{ w.priority }}</span> {{ w.reason }}</td><td class="n">{{ w.hours_waiting | wait }}</td></tr>{% endfor %}</table></div>
+{% endif %}
+
+<div class="card"><h2>Lead summaries <span class="muted small">· active in the last 7 days, warmest first</span></h2>
+<div class="scroll"><table><tr><th>Lead</th><th>Stage</th><th class="n">Score</th><th>Product</th><th>Objections</th><th>Last disposition</th><th>Next</th></tr>
+{% for x in r.lead_rows[:40] %}<tr><td>{{ x.name }}<div class="small muted">{{ x.city }} · {{ x.last_activity }}</div></td><td><span class="pill">{{ x.stage.replace('_',' ') }}</span></td><td class="n">{{ x.score if x.score is not none else '–' }}</td><td style="white-space:nowrap">{{ x.product }}</td><td class="small">{{ x.objections }}</td><td class="small">{{ x.summary }}</td><td class="small">{{ x.next_action }}</td></tr>{% endfor %}
+</table></div>
+{% if r.lead_rows|length > 40 %}<div class="small muted">Showing 40 of {{ r.lead_rows|length }}.</div>{% endif %}
+</div>
+
+<div class="small muted">Generated automatically by the SunPeak reporting layer. Insights are rule-based and each one shows its evidence. Stages now: {% for s, n in r.stages_now.items() %}{{ s.replace('_',' ') }} {{ n }}{% if not loop.last %} · {% endif %}{% endfor %}.</div>
+</div></div>
+</body>
+</html>

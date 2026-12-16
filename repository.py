@@ -14,8 +14,8 @@ from sqlalchemy.engine import Engine
 from sqlalchemy.orm import sessionmaker
 
 from db import BookingRow, DecisionRow, DispositionRow, FollowUpRow, LeadRow, MessageRow
-from models import (Booking, Disposition, EngineDecision, FollowUp, Lead, LeadStage, LossReason, Message,
-                    TERMINAL_STAGES, utcnow)
+from models import (Booking, Channel, Disposition, EngineDecision, FollowUp, Lead, LeadStage, LossReason, Message,
+                    StageChange, TERMINAL_STAGES, utcnow)
 
 
 def _naive_utc(dt: datetime) -> datetime:
@@ -37,6 +37,9 @@ class Repository:
     # ---------------------------------------------------------------- leads
     def upsert_lead(self, lead: Lead) -> Lead:
         lead.updated_at = utcnow()
+        # Record every stage change, so the funnel can tell how far a lead got before it was lost.
+        if not lead.stage_history or lead.stage_history[-1].stage != lead.stage:
+            lead.stage_history.append(StageChange(stage=lead.stage, at=lead.updated_at))
         with self._sf.begin() as s:
             row = s.get(LeadRow, lead.id)
             if row is None:
@@ -108,6 +111,19 @@ class Repository:
         self.cancel_pending_followups(lead_id)
         return lead
 
+    def record_conversion(self, lead_id: str, amount_inr: int, when: Optional[datetime] = None) -> Optional[Lead]:
+        """A human confirms the token payment: the primary conversion. Plans for the lead are cancelled."""
+        lead = self.get_lead(lead_id)
+        if lead is None:
+            return None
+        lead.stage = LeadStage.CONVERTED
+        self.upsert_lead(lead)
+        self.cancel_pending_followups(lead_id)
+        self.add_message(Message(id=f"M-conv-{lead_id}-{int((when or utcnow()).timestamp())}", lead_id=lead_id,
+                                 role="system", channel=Channel.WEB_CHAT, created_at=when or utcnow(),
+                                 text=f"TOKEN_PAID amount={amount_inr}"))
+        return lead
+
     # ------------------------------------------------------------- messages
     def add_message(self, msg: Message) -> Message:
         with self._sf.begin() as s:
@@ -121,6 +137,16 @@ class Repository:
         with self._sf() as s:
             msgs = [Message.model_validate_json(r.data) for r in s.scalars(q)]
         return msgs[-limit:] if limit else msgs
+
+    def messages_between(self, start: Optional[datetime] = None, end: Optional[datetime] = None) -> list[Message]:
+        """All messages (every lead) in a time window, oldest first. Used by the reports."""
+        q = select(MessageRow).order_by(MessageRow.created_at, MessageRow.id)
+        if start is not None:
+            q = q.where(MessageRow.created_at >= _naive_utc(start))
+        if end is not None:
+            q = q.where(MessageRow.created_at < _naive_utc(end))
+        with self._sf() as s:
+            return [Message.model_validate_json(r.data) for r in s.scalars(q)]
 
     def last_message_at(self, lead_id: str) -> Optional[datetime]:
         with self._sf() as s:
@@ -243,6 +269,25 @@ class Repository:
             s.add(DispositionRow(lead_id=d.lead_id, created_at=_naive_utc(d.created_at),
                                  data=d.model_dump_json()))
         return d
+
+    def dispositions_between(self, start: Optional[datetime] = None,
+                             end: Optional[datetime] = None) -> list[Disposition]:
+        q = select(DispositionRow).order_by(DispositionRow.created_at, DispositionRow.id)
+        if start is not None:
+            q = q.where(DispositionRow.created_at >= _naive_utc(start))
+        if end is not None:
+            q = q.where(DispositionRow.created_at < _naive_utc(end))
+        with self._sf() as s:
+            return [Disposition.model_validate_json(r.data) for r in s.scalars(q)]
+
+    def all_bookings(self) -> list[Booking]:
+        with self._sf() as s:
+            return [Booking.model_validate_json(r.data) for r in s.scalars(select(BookingRow))]
+
+    def all_pending_followups(self) -> list[FollowUp]:
+        q = select(FollowUpRow).where(FollowUpRow.done.is_(False)).order_by(FollowUpRow.due_at)
+        with self._sf() as s:
+            return [FollowUp.model_validate_json(r.data) for r in s.scalars(q)]
 
     def get_dispositions(self, lead_id: str) -> list[Disposition]:
         q = select(DispositionRow).where(DispositionRow.lead_id == lead_id).order_by(DispositionRow.created_at)

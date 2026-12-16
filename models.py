@@ -79,6 +79,11 @@ class Consent(BaseModel):
     preferred_channel: Optional[Channel] = None
 
 
+class StageChange(BaseModel):
+    stage: LeadStage
+    at: datetime
+
+
 class Lead(BaseModel):
     id: str
     name: Optional[str] = None
@@ -98,6 +103,9 @@ class Lead(BaseModel):
     loss_reason: Optional[LossReason] = None
     consent: Consent = Field(default_factory=Consent)
     unanswered_followups: int = 0
+    # Every stage the lead has been in, oldest first. The funnel report needs it: a LOST lead
+    # tells you nothing about how far it got unless you know it once reached QUOTE_SENT.
+    stage_history: list[StageChange] = Field(default_factory=list)
     created_at: datetime = Field(default_factory=utcnow)
     updated_at: datetime = Field(default_factory=utcnow)
 
@@ -113,6 +121,15 @@ class Message(BaseModel):
     # Cost and speed tracking feed the AI performance report later.
     latency_ms: Optional[int] = None
     cost_usd: Optional[float] = None
+    # Per-reply AI quality signals (agent messages only), for the AI performance report.
+    model: Optional[str] = None
+    input_tokens: Optional[int] = None
+    output_tokens: Optional[int] = None
+    llm_calls: Optional[int] = None
+    grounding_flags: list[str] = Field(default_factory=list)   # problems the grounding check caught
+    retries: int = 0                                           # rewrites forced by the grounding check
+    degraded: bool = False                                     # model/API failed, a fallback was sent
+    outbound: bool = False                                     # we started it (follow-up), not a reply
     created_at: datetime = Field(default_factory=utcnow)
 
 

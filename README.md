@@ -11,8 +11,8 @@ qualifies them, handles objections, follows up on its own, and writes daily mana
 | 3 | Knowledge retrieval and tools (pricing, scheduling, discount guard) | Done |
 | 4 | Core conversational agent (intent, qualification, objections, escalation) | Done |
 | 5 | Autonomous follow-up engine with consent and opt-out handling | Done |
-| 6 | Reporting layer, insights and daily report | Next |
-| 7 | Evaluation framework and model benchmarking | |
+| 6 | Reporting layer, insights and daily report | Done |
+| 7 | Evaluation framework and model benchmarking | Next |
 | 8 | Failure handling, the 7 demo scenarios, deployment | |
 
 ## Setup
@@ -24,7 +24,7 @@ export ANTHROPIC_API_KEY=...   # never commit this
 ## Try it so far
 ```
 python seed.py --reset --n 40   # random leads + the 7 demo customers
-pytest -q                       # 133 tests, all offline (scripted model, no API key)
+pytest -q                       # 154 tests, all offline (scripted model, no API key)
 python chat_cli.py --scenario competitor_comparison   # live chat, needs ANTHROPIC_API_KEY
 
 python followup_cli.py plan                 # dry run: what the engine would do for each lead, and why
@@ -32,6 +32,14 @@ python followup_cli.py tick                 # one real pass (plan + send what is
 python followup_cli.py run --every 5        # keep running on its own every 5 minutes
 python followup_cli.py simulate --days 45   # fast-forward 45 days on a throwaway DB, offline
 ```
+```
+python report_cli.py --demo                 # 14 days of synthetic activity -> report in reports/latest.html
+python report_cli.py                        # report on your own database; add --ai for a model-written summary
+```
+`followup_cli.py run` also sends the daily report every morning at 08:30 IST. Set SMTP_HOST,
+SMTP_PORT, SMTP_USER, SMTP_PASSWORD and REPORT_TO to email it, or REPORT_WEBHOOK_URL to post it to
+Slack/Teams. The files are always written, so a broken mail server never loses a report.
+
 Note: `tick` and `run` also message the 7 demo customers. Run `python seed.py --reset` to
 restore them to their starting state before a demo.
 
@@ -46,6 +54,16 @@ days, or at a clear "no", and hands to a human when a hot lead goes quiet, a dis
 needs a manager, or it fails 3 times to write a safe message. Every decision and its
 reason is stored in `engine_decisions`. Consent, hours and opt-outs are checked again at
 send time through the same `policy.can_contact()` the rest of the system uses.
+
+## Reporting (step 6) in one paragraph
+`reports.collect()` computes everything from the database: today vs an average day, the funnel
+(furthest stage each lead reached, from its stage history), intents and objections, product
+demand by product and city, lost-sale reasons, follow-up reply rates by channel, AI latency,
+cost, failures and hallucinations caught, people waiting for a human, and a summary per lead.
+`reports.insights()` then applies explainable rules: each insight states its evidence and one
+action. The executive summary is a template, or a model-written paragraph whose every number
+must appear in the report's own facts. A sample report, built from synthetic data with five
+planted patterns that the report finds on its own, is in `docs/sample_report/`.
 
 ## Code map
 - `config.py`, `models.py`, `products.json`: settings, data models, catalog (step 1)
@@ -64,7 +82,10 @@ send time through the same `policy.can_contact()` the rest of the system uses.
 - `chat_cli.py`: terminal chat against a demo customer
 - `followups.py`: the follow-up engine: who, when, which channel, what context, when to stop or hand over (step 5)
 - `scheduler.py`: runs the engine every few minutes with APScheduler, no human needed
-- `followup_cli.py`: dry-run plan, single tick, always-on run, and a fast-forward simulation
+- `followup_cli.py`: dry-run plan, single tick, always-on run (with the daily report), fast-forward simulation
+- `reports.py`, `templates/report.html`: metrics, rule-based insights, summary, HTML dashboard, Markdown, delivery (step 6)
+- `synthetic_activity.py`: 14 days of synthetic sales activity with planted patterns, for the demo report
+- `report_cli.py`: build the report now (`--demo` for synthetic data, `--ai` for a model summary)
 
 ## Docs
 - `business_understanding.md`: business, segments, objections, conversion, guardrails

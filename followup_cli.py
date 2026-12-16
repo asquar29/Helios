@@ -2,7 +2,7 @@
 
     python followup_cli.py plan                     # dry run: what WOULD happen to each lead, and why
     python followup_cli.py tick                     # one real pass: plan + send what is due
-    python followup_cli.py run --every 5            # keep running every 5 minutes (Ctrl+C to stop)
+    python followup_cli.py run --every 5            # follow-ups every 5 minutes + daily report at 08:30 IST
     python followup_cli.py simulate --days 45       # fast-forward time on a throwaway DB
 
 Add --offline to use a stand-in model (no API key, no cost). `simulate` is always offline
@@ -97,11 +97,13 @@ def main() -> None:
         print("\n".join(r.lines) or "nothing to do")
         print("\n" + r.summary())
     else:
+        from reports import run_daily_report
         from scheduler import make_scheduler
-        sched = make_scheduler(engine, args.every, on_tick=lambda r: [print(x) for x in r.lines])
+        sched = make_scheduler(engine, args.every, on_tick=lambda r: [print(x) for x in r.lines],
+                               daily_report=lambda: run_daily_report(repo))
         sched.start()
         sched.modify_job("followups", next_run_time=utcnow())     # first run right away
-        print(f"Follow-up engine running every {args.every} min. Ctrl+C to stop.")
+        print(f"Follow-up engine running every {args.every} min; daily report at 08:30 IST. Ctrl+C to stop.")
         try:
             while True:
                 time.sleep(1)
